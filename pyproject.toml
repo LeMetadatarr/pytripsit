@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pytripsit"
+dynamic = ["version"]
+description = "Typed Python client for the TripSit open drug/interaction JSON API + HF dataset builder"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+authors = [{ name = "JarbasAi", email = "jarbasai@mailfence.com" }]
+requires-python = ">=3.8"
+dependencies = [
+    "requests",
+    "unblock_requests",
+]
+keywords = ["tripsit", "harm-reduction", "drugs", "interactions", "metadata", "dataset"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: Apache Software License",
+    "Intended Audience :: Developers",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Internet :: WWW/HTTP",
+]
+
+[project.optional-dependencies]
+stealth = ["curl-cffi"]
+test = ["pytest"]
+
+[project.scripts]
+pytripsit-dataset = "pytripsit.dataset:main"
+
+[project.urls]
+Homepage = "https://github.com/TigreGotico/pytripsit"
+Repository = "https://github.com/TigreGotico/pytripsit"
+
+[tool.setuptools.dynamic]
+version = { attr = "pytripsit.version.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["pytripsit*"]
+
+[tool.pytest.ini_options]
+markers = [
+    "live: tests that hit the live TripSit API (deselected by default with -m 'not live')",
+]
