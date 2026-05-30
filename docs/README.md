@@ -6,5 +6,6 @@
 - [Models](models.md) — the `Drug` and `Interaction` dataclasses.
 - [IDs & cross-reference](ids.md) — `tripsit_*` extra dicts and sibling-corpus joins.
 - [Dataset](dataset.md) — HF configs and JSONL export.
+- [API reference](reverse-engineering.md) — reverse-engineered route, parameter, and response-field reference for the TripSit TripBot JSON API.
 
 Runnable scripts live in [`../examples/`](../examples).

@@ -33,7 +33,8 @@ matrix = pytripsit.category_matrix()           # category x category combo chart
 ```
 
 See [`docs/`](docs/README.md) for the full guide and [`examples/`](examples) for
-runnable scripts.
+runnable scripts. The reverse-engineered API reference (routes, params, response
+fields) lives in [`docs/reverse-engineering.md`](docs/reverse-engineering.md).
 
 ## Dataset
 
