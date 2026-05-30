@@ -1,14 +1,12 @@
 # IDs & cross-reference
 
 TripSit slugs are the anchor that lets a substance row join up with the
-harm-reduction sibling corpora — `pyerowid`, `pypsychonaut` (PsychonautWiki) —
-and the `metadatarr` substance namespace. Each `Drug` can emit a flat `extra`
-dict whose keys are namespaced `tripsit_*`, mirroring the `*_to_extra`
-convention used across the media-metadata clients.
+harm-reduction sibling corpora — `pyerowid`, `pypsychonaut` (PsychonautWiki).
+Each `Drug` can emit a flat `extra` dict whose keys are namespaced `tripsit_*`.
 
 ## `drug_to_extra(drug)`
 
-Convert a `Drug` into a metadatarr-style `ExternalIds.extra` dict. The canonical
+Convert a `Drug` into a flat `extra` dict of `tripsit_*` keys. The canonical
 anchor is `tripsit_slug`.
 
 ```python
@@ -47,7 +45,7 @@ pytripsit.xref_keys(pytripsit.get_drug("2c-b"))
 ```
 
 `XREF_NAMESPACES` documents the corpora that share this join value:
-`("tripsit", "erowid", "psychonautwiki", "metadatarr")`.
+`("tripsit", "erowid", "psychonautwiki")`.
 
 To match a TripSit factsheet against a substance name from another corpus,
 normalise both sides and compare:

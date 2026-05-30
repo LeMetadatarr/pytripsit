@@ -1,7 +1,7 @@
 """Cross-reference: find a TripSit factsheet by a normalised substance name.
 
 The normalised join key (lower-case, no punctuation) is the value that bridges
-TripSit onto the sibling corpora (pyerowid / pypsychonaut / metadatarr).
+TripSit onto the sibling corpora (pyerowid / pypsychonaut).
 
     python examples/08_xref_lookup.py 2C-B
 """

@@ -1,10 +1,8 @@
 """Cross-reference helpers tying TripSit factsheets to the harm-reduction siblings.
 
 TripSit slugs are the anchor that lets a substance row join up with
-``pyerowid`` / ``pypsychonaut`` (PsychonautWiki) substance pages and the
-``metadatarr`` substance namespace. Each drug emits a flat ``extra`` dict whose
-keys are namespaced ``tripsit_*``, mirroring the ``*_to_extra`` convention used
-across the media-metadata clients.
+``pyerowid`` / ``pypsychonaut`` (PsychonautWiki) substance pages. Each drug
+emits a flat ``extra`` dict whose keys are namespaced ``tripsit_*``.
 """
 from __future__ import annotations
 
@@ -15,7 +13,7 @@ from pytripsit.models import Drug
 
 #: Cross-reference key prefixes for the harm-reduction sibling corpora. The
 #: shared join value is the *normalised substance name* (lower-case, no spaces).
-XREF_NAMESPACES = ("tripsit", "erowid", "psychonautwiki", "metadatarr")
+XREF_NAMESPACES = ("tripsit", "erowid", "psychonautwiki")
 
 
 def normalize_substance(name: str) -> str:
@@ -23,7 +21,7 @@ def normalize_substance(name: str) -> str:
 
     Lower-cases, strips punctuation/whitespace to a single token so that
     ``"2C-B"``, ``"2c b"`` and ``"2cb"`` collapse to the same key. This is the
-    value that maps a TripSit factsheet onto pyerowid / pypsychonaut / metadatarr
+    value that maps a TripSit factsheet onto pyerowid / pypsychonaut
     substance names.
     """
     return re.sub(r"[^a-z0-9]+", "", (name or "").lower())
@@ -60,7 +58,7 @@ def xref_keys(drug: Drug) -> List[str]:
 
 
 def drug_to_extra(drug: Drug) -> dict:
-    """Convert a :class:`Drug` to a metadatarr-style ``extra`` dict.
+    """Convert a :class:`Drug` to a flat ``extra`` dict of ``tripsit_*`` keys.
 
     Keys written:
 

@@ -1,6 +1,6 @@
-"""Convert a drug into a metadatarr-style `tripsit_*` extra dict.
+"""Convert a drug into a flat `tripsit_*` extra dict.
 
-    python examples/07_metadatarr_extra.py ketamine
+    python examples/07_external_ids.py ketamine
 """
 import json
 import sys

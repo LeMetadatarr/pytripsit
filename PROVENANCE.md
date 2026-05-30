@@ -20,9 +20,9 @@ No API key is required. The API is public and key-less.
 ## Cross-reference
 
 TripSit slugs are the anchor that joins a substance onto the harm-reduction
-sibling corpora (`pyerowid`, `pypsychonaut` / PsychonautWiki) and the
-`metadatarr` substance namespace. The shared join value is the normalised
-substance name (lower-case, no punctuation); see `pytripsit/ids.py`.
+sibling corpora (`pyerowid`, `pypsychonaut` / PsychonautWiki). The shared join
+value is the normalised substance name (lower-case, no punctuation); see
+`pytripsit/ids.py`.
 
 ## Rights
 
