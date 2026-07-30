@@ -1,4 +1,4 @@
-# TripSit TripBot API — Reverse-Engineered Reference
+# TripSit TripBot API: Reverse-Engineered Reference
 
 TripSit's TripBot JSON API (`https://tripbot.tripsit.me/api/tripsit/`) is
 publicly accessible and key-less, but has no official specification. This
@@ -32,7 +32,7 @@ Every endpoint returns a JSON object with two top-level keys:
 | Field | Type | Notes |
 |-------|------|-------|
 | `err` | `null` or `string` | Non-null string indicates an error from TripSit. |
-| `data` | array | Payload; length and element type vary by endpoint. |
+| `data` | array | Payload. Length and element type vary by endpoint. |
 
 ---
 
@@ -70,14 +70,14 @@ mapping drug slugs (lower-case, hyphen-separated) to factsheet objects.
 | `pretty_name` | string | Human-readable name, e.g. `"LSD"`. |
 | `aliases` | string[] | Alternative names / street names. |
 | `categories` | string[] | e.g. `["psychedelic", "habit-forming"]`. |
-| `properties` | object | Free-text fields — see below. |
-| `formatted_dose` | object | `{RoA: {tier: "amount"}}` — see below. |
+| `properties` | object | Free-text fields, see below. |
+| `formatted_dose` | object | `{RoA: {tier: "amount"}}`, see below. |
 | `formatted_duration` | object | `{"_unit": "hours", "value": "9-14"}`. |
 | `formatted_onset` | object | `{"_unit": "minutes", "value": "45-90"}`. |
 | `formatted_aftereffects` | object | `{"_unit": "hours", "value": "12-24"}`. |
 | `formatted_effects` | string[] | List of effect strings (not always present). |
 | `dose_note` | string | Free-text dosing caveat. |
-| `links` | object | `{label: url}` — Erowid / PiHKAL / etc. |
+| `links` | object | `{label: url}`, for example Erowid or PiHKAL. |
 | `sources` | object | `{"_general": ["citation …"]}`. |
 | `combos` | object | Inline combo data keyed by partner slug (see note). |
 | `pweffects` | object | PsychonautWiki effect links (not always present). |
@@ -105,9 +105,9 @@ Route-of-administration keys are title-cased (`"Oral"`, `"Insufflated"`,
 `half-life`, `avoid`, `aliases`, `categories`, `marquis`.
 
 **`combos`** inline field (not used by this client): each key is a partner
-drug slug; the value is `{"status": "<risk label>"}`. This duplicates
-`getInteraction` but is pre-loaded with the full corpus — no separate
-request needed if you are bulk-processing.
+drug slug. The value is `{"status": "<risk label>"}`. This duplicates
+`getInteraction`, but it is pre-loaded with the full corpus, so no separate
+request is needed for bulk processing.
 
 ---
 
@@ -124,8 +124,8 @@ Returns the TripSit interaction assessment for a drug pair.
 | `drugA` | string | Drug slug or alias (URL-encoded). Case-insensitive in practice. |
 | `drugB` | string | Drug slug or alias (URL-encoded). |
 
-Category names (e.g. `"psychedelic"`) are **not** accepted — only drug slugs
-or aliases recognised by TripSit.
+Category names (e.g. `"psychedelic"`) are **not** accepted. Only drug slugs
+or aliases recognised by TripSit work.
 
 **Response:** `data` is a single-element array whose only item is an
 interaction object.
@@ -151,7 +151,7 @@ interaction object.
 
 | Field | Type | Notes |
 |-------|------|-------|
-| `result` | string | Risk label — see status vocabulary below. Also present as `status` in some response variants. |
+| `result` | string | Risk label, see status vocabulary below. Also present as `status` in some response variants. |
 | `interactionCategoryA` | string | Resolved slug for the first drug (not a category name despite the field name). |
 | `interactionCategoryB` | string | Resolved slug for the second drug. |
 | `definition` | string | Long-form description of the risk level. |
@@ -173,8 +173,8 @@ Observed values (not an exhaustive enumeration):
 |-------|--------|---------|
 | `Low Risk & Synergy` | DarkBlue | Works together, no adverse reaction expected. |
 | `Low Risk & No Synergy` | Blue | Safe combination, no notable interaction. |
-| `Caution` | Yellow | Use with care; some risk. |
-| `Unsafe` | Orange | Significant risk; avoid. |
+| `Caution` | Yellow | Use with care. Some risk. |
+| `Unsafe` | Orange | Significant risk. Avoid it. |
 | `Dangerous` | Red | Potentially lethal combination. |
 | `Serotonin Syndrome` | Red | Risk of serotonin syndrome specifically. |
 
@@ -191,7 +191,7 @@ defaults to 2 s (`pytripsit.set_delay(n)`).
 ## Transport notes
 
 The endpoint is served behind Cloudflare. Plain `requests` succeeds in most
-environments; `curl-cffi` browser impersonation (or `unblock_requests`) is
+environments. `curl-cffi` browser impersonation (or `unblock_requests`) is
 available as a fallback for environments where plain HTTPS is challenged.
 
 ---
@@ -205,3 +205,6 @@ Routes and field shapes derived from:
 - Community client implementations.
 
 No official API specification exists as of the time of writing.
+
+---
+[← Dataset](dataset.md) · [Home](README.md)

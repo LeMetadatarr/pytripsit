@@ -84,3 +84,6 @@ Build a lookup table keyed by the category pair:
 table = {(i.category_a, i.category_b): i.status for i in matrix}
 print(table[("psychedelic", "stimulant")])
 ```
+
+---
+[← Drugs](drugs.md) · [Home](README.md) · [Models →](models.md)

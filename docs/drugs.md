@@ -80,3 +80,6 @@ Every `Drug` has an `as_dict` property for plain-JSON output:
 import json
 print(json.dumps(pytripsit.get_drug("lsd").as_dict, indent=2, ensure_ascii=False))
 ```
+
+---
+[← Quickstart](quickstart.md) · [Home](README.md) · [Interactions & combos →](interactions.md)

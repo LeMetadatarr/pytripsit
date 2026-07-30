@@ -28,11 +28,11 @@ mapping.
 
 Helpers:
 
-- `name` (property) — `pretty_name`, falling back to `slug`.
-- `roas` (property) — routes of administration that have a dose table.
-- `all_names()` — slug + pretty name + aliases, de-duplicated case-insensitively.
-- `as_dict` (property) — full plain-dict view.
-- `Drug.from_api(slug, data)` — build from a raw factsheet dict.
+- `name` (property): `pretty_name`, falling back to `slug`.
+- `roas` (property): routes of administration that have a dose table.
+- `all_names()`: slug + pretty name + aliases, de-duplicated case-insensitively.
+- `as_dict` (property): full plain-dict view.
+- `Drug.from_api(slug, data)`: build from a raw factsheet dict.
 - `str(drug)` → `pretty_name or slug`.
 
 ```python
@@ -50,7 +50,7 @@ A TripSit drug-pair interaction result, returned by `getInteraction/<a>/<b>`.
 | --- | --- | --- |
 | `drug_a` / `drug_b` | `str` | The inputs passed to `get_interaction`. |
 | `status` | `str` | Risk label: `Low Risk & Synergy`, `Caution`, `Unsafe`, `Dangerous`, ... |
-| `category_a` / `category_b` | `str` | Echoed drug keys from TripSit; relabelled with category names by `category_matrix`. |
+| `category_a` / `category_b` | `str` | Echoed drug keys from TripSit. `category_matrix` relabels them with category names. |
 | `definition` | `str` | What the status means. |
 | `note` | `str` | Pair-specific note. |
 | `color` | `str` | Presentation colour. |
@@ -61,9 +61,9 @@ A TripSit drug-pair interaction result, returned by `getInteraction/<a>/<b>`.
 
 Helpers:
 
-- `as_dict` (property) — full plain-dict view.
-- `Interaction.from_api(drug_a, drug_b, data)` — build from a `getInteraction`
-  data object; an error/empty object yields `found=False`.
+- `as_dict` (property): full plain-dict view.
+- `Interaction.from_api(drug_a, drug_b, data)`: build from a `getInteraction`
+  data object. An error or empty object yields `found=False`.
 - `str(inter)` → `"<a> + <b>: <status or 'unknown'>"`.
 
 ```python
@@ -71,3 +71,6 @@ i = pytripsit.get_interaction("lsd", "mdma")
 i.as_dict["status"]   # "Low Risk & Synergy"
 str(i)                # "lsd + mdma: Low Risk & Synergy"
 ```
+
+---
+[← Interactions & combos](interactions.md) · [Home](README.md) · [IDs & cross-reference →](ids.md)

@@ -1,7 +1,7 @@
 # IDs & cross-reference
 
 TripSit slugs are the anchor that lets a substance row join up with the
-harm-reduction sibling corpora — `pyerowid`, `pypsychonaut` (PsychonautWiki).
+harm-reduction sibling corpora: `pyerowid` and `pypsychonaut` (PsychonautWiki).
 Each `Drug` can emit a flat `extra` dict whose keys are namespaced `tripsit_*`.
 
 ## `drug_to_extra(drug)`
@@ -28,7 +28,7 @@ extra = pytripsit.drug_to_extra(d)
 # }
 ```
 
-Keys with empty values are omitted; `tripsit_slug` and `tripsit_url` are always
+Keys with empty values are omitted. `tripsit_slug` and `tripsit_url` are always
 present.
 
 ## Joining to the sibling corpora
@@ -68,3 +68,6 @@ pytripsit.id_from_url("https://drugs.tripsit.me/factsheet/lsd")   # "lsd"
 pytripsit.id_from_url("https://tripsit.me/combo?drug=mdma")       # "mdma"
 pytripsit.id_from_url("https://example.com/nope")                 # None
 ```
+
+---
+[← Models](models.md) · [Home](README.md) · [Dataset →](dataset.md)

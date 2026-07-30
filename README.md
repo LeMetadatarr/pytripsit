@@ -32,9 +32,9 @@ print(inter)                                   # "lsd + mdma: Low Risk & Synergy
 matrix = pytripsit.category_matrix()           # category x category combo chart
 ```
 
-See [`docs/`](docs/README.md) for the full guide and [`examples/`](examples) for
-runnable scripts. The reverse-engineered API reference (routes, params, response
-fields) lives in [`docs/reverse-engineering.md`](docs/reverse-engineering.md).
+See [`docs/`](docs/README.md) for the full guide, and [`examples/`](examples) for
+runnable scripts. The reverse-engineered API reference (routes, parameters, and
+response fields) lives in [`docs/reverse-engineering.md`](docs/reverse-engineering.md).
 
 ## Dataset
 
@@ -44,13 +44,13 @@ pytripsit-dataset combos --out combos.jsonl --delay 3
 pytripsit-dataset all    --out tripsit_dataset
 ```
 
-Two configs — `drugs` (one row per factsheet) and `combos` (the category combo
-matrix). See [`docs/dataset.md`](docs/dataset.md) and [`PROVENANCE.md`](PROVENANCE.md).
+There are two configs: `drugs` (one row per factsheet) and `combos` (the category
+combo matrix). See [`docs/dataset.md`](docs/dataset.md) and [`PROVENANCE.md`](PROVENANCE.md).
 
 ## Rate limiting
 
 TripSit rate-limits aggressively (`429 Too many requests`). The transport
-throttles to a default 2-second gap; raise it for bulk combo crawls:
+throttles to a default 2-second gap. Raise it for bulk combo crawls:
 
 ```python
 pytripsit.set_delay(3.0)
@@ -59,4 +59,4 @@ pytripsit.set_delay(3.0)
 ## License
 
 Apache-2.0. The TripSit data itself is © TripSit and redistributed for harm
-reduction — see [`PROVENANCE.md`](PROVENANCE.md).
+reduction. See [`PROVENANCE.md`](PROVENANCE.md).
