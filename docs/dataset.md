@@ -68,4 +68,7 @@ pytripsit-dataset all --out tripsit_dataset
 | `--delay` | Seconds between HTTP requests (TripSit rate-limits). |
 | `--quiet` | Suppress progress output. |
 
-The `combos` config issues O(n²/2) live requests; pass a generous `--delay`.
+The `combos` config issues O(n²/2) live requests. Pass a generous `--delay`.
+
+---
+[← IDs & cross-reference](ids.md) · [Home](README.md) · [API reference →](reverse-engineering.md)

@@ -2,7 +2,7 @@
 
 `pytripsit` is a typed Python client for the [TripSit](https://tripsit.me) open
 drug/interaction JSON API. TripSit publishes harm-reduction drug factsheets and a
-drug-combination chart through a key-less JSON API; this client wraps the
+drug-combination chart through a key-less JSON API. This client wraps the
 `getAllDrugs` and `getInteraction` endpoints into dataclasses, derives the
 category combo matrix, and exports HF-ready datasets.
 
@@ -14,8 +14,9 @@ pip install -e ".[stealth]"   # adds the curl-cffi impersonation backend
 pip install -e ".[test]"      # adds pytest
 ```
 
-Pure Python, requires Python >= 3.8. The hard runtime dependencies are
-`requests` and `unblock_requests`; `curl-cffi` is an optional stealth fallback.
+The package is pure Python and requires Python >= 3.8. The hard runtime
+dependencies are `requests` and `unblock_requests`. `curl-cffi` is an optional
+stealth fallback.
 
 ## First calls
 
@@ -44,7 +45,7 @@ Everything below is importable straight from the `pytripsit` package root.
 
 | Symbol | Kind | Purpose |
 | --- | --- | --- |
-| `get_all_drugs(refresh=False)` | function | List of every `Drug`; cached in-process. |
+| `get_all_drugs(refresh=False)` | function | List of every `Drug`, cached in-process. |
 | `get_all_drugs_map(refresh=False)` | function | `{slug: Drug}` mapping. |
 | `get_drug(name_or_alias, refresh=False)` | function | One `Drug` or `None`. |
 | `get_interaction(drug_a, drug_b)` | function | `Interaction` for a drug pair (live). |
@@ -67,8 +68,11 @@ pytripsit.set_delay(3.0)   # be even more courteous for big combo runs
 
 ## Next steps
 
-- [Drugs](drugs.md) — fetching and inspecting factsheets.
-- [Interactions & combos](interactions.md) — drug pairs and the category matrix.
-- [Models](models.md) — the `Drug` and `Interaction` dataclasses.
-- [IDs & cross-reference](ids.md) — bridging into the sibling corpora.
-- [Dataset](dataset.md) — HF configs and JSONL export.
+- [Drugs](drugs.md): fetching and inspecting factsheets.
+- [Interactions & combos](interactions.md): drug pairs and the category matrix.
+- [Models](models.md): the `Drug` and `Interaction` dataclasses.
+- [IDs & cross-reference](ids.md): bridging into the sibling corpora.
+- [Dataset](dataset.md): HF configs and JSONL export.
+
+---
+[Home](README.md) · [Drugs →](drugs.md)
