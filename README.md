@@ -3,10 +3,11 @@
 Typed Python client for the [TripSit](https://tripsit.me) open drug/interaction
 JSON API, plus an HF dataset builder.
 
-TripSit publishes harm-reduction drug factsheets and a drug-combination chart
+TripSit publishes drug and substance factsheets and a drug-combination chart
 through a key-less JSON API. `pytripsit` wraps the `getAllDrugs` and
 `getInteraction` endpoints into dataclasses, derives the category combo matrix,
-and exports HF-ready datasets.
+and exports HF-ready datasets — a substance-name lexicon and entity dataset
+useful for ASR and NER training.
 
 ## Install
 
@@ -56,7 +57,13 @@ throttles to a default 2-second gap. Raise it for bulk combo crawls:
 pytripsit.set_delay(3.0)
 ```
 
+## Related projects
+
+- [pyerowid](https://github.com/LeMetadatarr/pyerowid) — Erowid substance data client, joins on the same normalised substance name.
+- [pypsychonaut](https://github.com/LeMetadatarr/pypsychonaut) — PsychonautWiki substance data client, joins on the same normalised substance name.
+
 ## License
 
-Apache-2.0. The TripSit data itself is © TripSit and redistributed for harm
-reduction. See [`PROVENANCE.md`](PROVENANCE.md).
+Apache-2.0. The TripSit data itself is © TripSit and redistributed here as a
+structured substance-name lexicon and entity dataset. See
+[`PROVENANCE.md`](PROVENANCE.md).

@@ -16,7 +16,7 @@ mapping.
 | `pretty_name` | `str` | Display name. |
 | `aliases` | `List[str]` | Alternate names. |
 | `categories` | `List[str]` | e.g. `psychedelic`, `dissociative`. |
-| `summary` | `str` | Short harm-reduction summary. |
+| `summary` | `str` | Short factsheet summary. |
 | `dose` | `Dict[str, Dict[str, str]]` | `{RoA: {tier: dose_string}}`. Tiers are `Light`/`Common`/`Strong`/`Heavy`/... |
 | `dose_note` | `str` | Free-text dosing caveat. |
 | `duration` | `str` | e.g. `"9-14 hours"`. |

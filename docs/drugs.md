@@ -39,7 +39,7 @@ d.slug            # "ketamine"
 d.name            # pretty_name, falling back to slug
 d.aliases         # ["Ket", "K", ...]
 d.categories      # ["dissociative", ...]
-d.summary         # short harm-reduction summary
+d.summary         # short factsheet summary
 d.roas            # routes of administration with a dose table
 d.dose            # {RoA: {tier: dose_string}}, e.g. {"Insufflated": {"Light": "10-30mg", ...}}
 d.dose_note       # free-text dosing caveat
