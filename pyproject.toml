@@ -32,8 +32,8 @@ test = ["pytest"]
 pytripsit-dataset = "pytripsit.dataset:main"
 
 [project.urls]
-Homepage = "https://github.com/TigreGotico/pytripsit"
-Repository = "https://github.com/TigreGotico/pytripsit"
+Homepage = "https://github.com/LeMetadatarr/pytripsit"
+Repository = "https://github.com/LeMetadatarr/pytripsit"
 
 [tool.setuptools.dynamic]
 version = { attr = "pytripsit.version.__version__" }

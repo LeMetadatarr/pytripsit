@@ -4,8 +4,8 @@
 are flat JSON dicts emitted lazily, so you can stream straight to disk without
 holding the corpus in memory.
 
-> The data is © TripSit, redistributed for harm reduction. See
-> [`PROVENANCE.md`](../PROVENANCE.md).
+> The data is © TripSit, redistributed here as a structured substance-name
+> lexicon and entity dataset. See [`PROVENANCE.md`](../PROVENANCE.md).
 
 ## Configs
 

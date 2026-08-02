@@ -1,7 +1,7 @@
 # IDs & cross-reference
 
-TripSit slugs are the anchor that lets a substance row join up with the
-harm-reduction sibling corpora: `pyerowid` and `pypsychonaut` (PsychonautWiki).
+TripSit slugs are the anchor that lets a substance row join up with sibling
+substance-name corpora: `pyerowid` and `pypsychonaut` (PsychonautWiki).
 Each `Drug` can emit a flat `extra` dict whose keys are namespaced `tripsit_*`.
 
 ## `drug_to_extra(drug)`

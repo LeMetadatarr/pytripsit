@@ -1,10 +1,11 @@
 # Quickstart
 
 `pytripsit` is a typed Python client for the [TripSit](https://tripsit.me) open
-drug/interaction JSON API. TripSit publishes harm-reduction drug factsheets and a
+drug/interaction JSON API. TripSit publishes drug and substance factsheets and a
 drug-combination chart through a key-less JSON API. This client wraps the
 `getAllDrugs` and `getInteraction` endpoints into dataclasses, derives the
-category combo matrix, and exports HF-ready datasets.
+category combo matrix, and exports HF-ready datasets — a substance-name
+lexicon and entity dataset useful for ASR and NER training.
 
 ## Install
 
