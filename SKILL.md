@@ -63,6 +63,8 @@ if drug:
     print(drug.pretty_name)          # "MDMA"
     print(drug.duration)             # e.g. "3 - 5 hours"
     print(drug.onset)                # e.g. "30 - 60 minutes"
+    print(drug.duration_by_roa)      # {"Oral": "4-8 hours", ...} or {}
+    print(drug.onset_by_roa)         # as above; also after_effects_by_roa
     for roa, tiers in drug.dose.items():
         print(roa, tiers)            # {"Common": "75 - 125 mg", ...}
 ```
