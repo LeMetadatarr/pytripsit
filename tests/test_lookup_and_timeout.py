@@ -201,3 +201,39 @@ def _alarm(seconds):
         signal.alarm(0)
         signal.signal(signal.SIGALRM, old)
     return stop
+
+
+RACEMATE = ["±-examine", "(±)-examine", "+/-examine", "+/-.examine", "+-examine",
+            "(+/-)-examine", "(+-)-examine", "( + / - ) examine", "(+/−)-examine",
+            "(-/+)-examine", "-/+examine"]
+NOT_RACEMATE = ["(+)-examine", "(-)-examine", "examine"]
+
+
+@pytest.mark.parametrize("name", RACEMATE)
+def test_every_spelling_of_the_racemate_has_one_key(name):
+    assert pytripsit.normalize_substance(name) == "±examine"
+
+
+@pytest.mark.parametrize("query", RACEMATE)
+def test_the_racemate_is_never_one_isomer(drugs, query):
+    drugs({name: {} for name in NOT_RACEMATE})
+    assert _slug(query) is None
+
+
+@pytest.mark.parametrize("query", RACEMATE)
+def test_the_racemate_is_found_by_each_spelling(drugs, query):
+    drugs({"(±)-examine": {}, **{name: {} for name in NOT_RACEMATE}})
+    assert _slug(query) == "(±)-examine"
+
+
+@pytest.mark.parametrize("query", ["dl-examine", "d,l-examine", "rac-examine",
+                                   "(RS)-examine", "(R,S)-examine"])
+def test_other_racemate_prefixes_are_never_one_isomer(drugs, query):
+    drugs({name: {} for name in NOT_RACEMATE
+           + ["d-examine", "l-examine", "(R)-examine", "(S)-examine"]})
+    assert _slug(query) is None
+
+
+def test_readme_claims_no_shared_key_with_the_siblings():
+    readme = (Path(__file__).parent.parent / "README.md").read_text()
+    assert "joins on the same" not in readme

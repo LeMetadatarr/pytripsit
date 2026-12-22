@@ -12,8 +12,8 @@ from typing import List, Optional
 from pytripsit._clean import clean_str
 from pytripsit.models import Drug
 
-#: Cross-reference key prefixes for the harm-reduction sibling corpora. The
-#: shared join value is :func:`normalize_substance` of the substance name.
+#: Cross-reference key prefixes. The sibling clients build no join key: apply
+#: :func:`normalize_substance` to their names before you join on it.
 XREF_NAMESPACES = ("tripsit", "erowid", "psychonautwiki")
 
 
@@ -30,13 +30,15 @@ def normalize_substance(name: str) -> str:
     ``"2C-B"``, ``"2c b"`` and ``"2cb"`` give one key. Letters, digits, ``+``,
     ``±``, primes, a minus sign (at an end of the name, or alone as in ``(-)``)
     and the break between two numbers (``1,4`` is not ``14``) stay. A Greek
-    letter is written as its name, so ``α-`` and ``alpha-`` agree.
+    letter is written as its name, so ``α-`` and ``alpha-`` agree. ``+/-``,
+    ``+-`` and ``-/+`` are written ``±``.
     """
     s = clean_str(name).casefold().translate(_GREEK)
     s = re.sub(r"[\u2010-\u2015\u2212]", "-", s)
     s = re.sub(r"[\u2019\u2032]", "'", s).replace("\u2033", "''")
     s = re.sub(r"(?<=\d)[^\w+'±]+(?=\d)", "\0", s)
     s = re.sub(r"\s+", "", s)
+    s = re.sub(r"\+/?-|-/?\+", "±", s)  # the racemate
     last = len(s) - 1
     return "".join(
         c for i, c in enumerate(s)
