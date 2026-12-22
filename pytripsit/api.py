@@ -7,8 +7,8 @@ from __future__ import annotations
 
 from typing import Callable, Dict, List, Optional
 
-from pytripsit import transport
-from pytripsit._clean import slugify, squash
+from pytripsit import _clean, transport
+from pytripsit._clean import slugify
 from pytripsit.models import Drug, Interaction
 
 # One representative drug slug per TripSit category, used to derive the
@@ -90,7 +90,7 @@ def get_drug(name_or_alias: str, refresh: bool = False) -> Optional[Drug]:
     if key in _alias_index:
         slug = _alias_index[key]
     else:
-        slug = _build_alias_index(_drug_cache, squash).get(squash(name_or_alias))
+        slug = _build_alias_index(_drug_cache, _clean.squash).get(_clean.squash(name_or_alias))
     if slug is None:
         return None
     return _drug_cache[slug]
