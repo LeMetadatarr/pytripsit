@@ -59,8 +59,8 @@ pytripsit.set_delay(3.0)
 
 ## Related projects
 
-- [pyerowid](https://github.com/LeMetadatarr/pyerowid) — Erowid substance data client, joins on the same normalised substance name.
-- [pypsychonaut](https://github.com/LeMetadatarr/pypsychonaut) — PsychonautWiki substance data client, joins on the same normalised substance name.
+- [pyerowid](https://github.com/LeMetadatarr/pyerowid) — Erowid substance data client.
+- [pypsychonaut](https://github.com/LeMetadatarr/pypsychonaut) — PsychonautWiki substance data client.
 
 ## License
 
