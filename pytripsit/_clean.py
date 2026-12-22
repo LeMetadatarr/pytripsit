@@ -56,6 +56,11 @@ def slugify(text: str) -> str:
 _UNITS = {"second", "seconds", "minute", "minutes", "hour", "hours", "day", "days"}
 
 
+# "minutes" as a word, or as a suffix of a number ("30min", "2h")
+_HAS_UNIT = re.compile(r"(?<![a-z])(?:sec(?:ond)?|min(?:ute)?|hr|hour|day|week)s?(?![a-z])"
+                       r"|\d\s*[smhd](?![a-z])", re.IGNORECASE)
+
+
 def raw_text(value: object) -> str:
     """A value as text: JSON for a list or a mapping, ``""`` for nothing."""
     if isinstance(value, (dict, list)):
@@ -71,7 +76,8 @@ def format_times(blob: object) -> Tuple[str, Dict[str, str]]:
 
     Returns the time as text, which names the routes, and the ``{route: time}``
     mapping, empty when there are no routes. Another shape comes back as its
-    raw text. A unit never comes without a number.
+    raw text. A unit never comes without a number, and a value that names its own
+    unit keeps its text.
     """
     if not isinstance(blob, dict) or any(isinstance(v, (dict, list)) for v in blob.values()):
         return raw_text(blob), {}
@@ -79,7 +85,8 @@ def format_times(blob: object) -> Tuple[str, Dict[str, str]]:
 
     def timed(value: object) -> str:
         text = raw_text(value)
-        return f"{text} {unit}" if unit and any(c.isdigit() for c in text) else text
+        add = unit and any(c.isdigit() for c in text) and not _HAS_UNIT.search(text)
+        return f"{text} {unit}" if add else text
 
     routes = {clean_str(k): timed(v) for k, v in blob.items()
               if k not in ("_unit", "value") and timed(v)}

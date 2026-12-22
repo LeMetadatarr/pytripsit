@@ -66,3 +66,12 @@ def test_a_dose_of_an_unknown_shape_is_not_dropped():
     d = Drug.from_api("x", {"formatted_dose": {"Oral": "10mg", "Rectal": {"Common": ["1", "2"], "Light": 0}}})
     assert d.dose == {"Oral": {"raw": "10mg"}, "Rectal": {"Common": '["1", "2"]', "Light": "0"}}
     assert Drug.from_api("x", {"formatted_dose": "10mg"}).properties["formatted_dose"] == "10mg"
+
+
+@pytest.mark.parametrize("value", ["30-60 minutes", "90 seconds", "2 hrs", "30min", "1-2h", "1 Day", "5 mins"])
+@pytest.mark.parametrize("source, field", [("formatted_duration", "duration"), ("formatted_onset", "onset"),
+                                           ("formatted_aftereffects", "after_effects")])
+def test_a_value_with_its_own_unit_gets_no_second_unit(source, field, value):
+    d = Drug.from_api("x", {source: {"_unit": "hours", "value": value, "Oral": value, "Rectal": "2-3"}})
+    assert getattr(d, field) == f"{value}; Oral: {value}; Rectal: 2-3 hours"
+    assert getattr(d, f"{field}_by_roa") == {"Oral": value, "Rectal": "2-3 hours"}
