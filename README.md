@@ -1,69 +1,70 @@
 # pytripsit
+<!-- agent-hint
+covers: what pytripsit is, the terms of TripSit, how to install it and one first request
+source: pytripsit/api.py, pytripsit/dataset.py, pytripsit/transport.py, pyproject.toml
+generated: no
+verify: python ../.github/scripts/check_examples.py
+see: docs/index.md
+-->
 
-Typed Python client for the [TripSit](https://tripsit.me) open drug/interaction
-JSON API, plus an HF dataset builder.
+pytripsit is a Python client for the JSON API of [TripSit](https://tripsit.me) at `tripbot.tripsit.me`. It reads the drug factsheets and the rating of a pair of drugs, and it writes them to JSONL files. The API needs no key.
 
-TripSit publishes drug and substance factsheets and a drug-combination chart
-through a key-less JSON API. `pytripsit` wraps the `getAllDrugs` and
-`getInteraction` endpoints into dataclasses, derives the category combo matrix,
-and exports HF-ready datasets — a substance-name lexicon and entity dataset
-useful for ASR and NER training.
+pytripsit returns what TripSit sends. It does not check the data, and it gives no medical advice. It has no call to search by effect.
+
+## Terms of TripSit
+
+The [TripSit Terms of Service](https://tripsit.me/terms) apply to "this site, and any other site owned and operated by TripSit (TripSit.me)". They state:
+
+- "Do not use any robot, spider, other automatic devices, or manual process to monitor or copy our website or the content."
+- "Do not use the content on this website for unapproved commercial exploitation."
+- "Including decompiling, reverse engineering, disassembling, renting, leasing, loaning, selling, sublicensing, or creating derivative works from the website or the content."
+- "Including copying, modifying, reproducing, republishing, distributing, displaying, or transmitting for commercial purposes all or any portion of the website."
+- "Do not intentionally overload any of our systems."
+- "Any unauthorized use of the website or its content is prohibited."
+
+The [TripSit drugs database](https://github.com/TripSit/drugs) on GitHub holds the factsheets and the combination chart. It has the [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0). Its notice is "Required Notice: Copyright TripSit (https://tripsit.me)".
+
+This client sends automated requests and copies content. Ask TripSit for permission before you use it against the service. The terms give `[email protected]` and the TripSit Discord as contacts.
 
 ## Install
 
+You need Python 3.11 or later. Install from a clone, because `pytripsit` is not on PyPI.
+
 ```bash
-pip install -e .
-pip install -e ".[stealth]"   # adds the curl-cffi impersonation backend
-pip install -e ".[test]"      # adds pytest
+git clone https://github.com/LeMetadatarr/pytripsit
+cd pytripsit
+uv venv
+source .venv/bin/activate
+uv pip install --prerelease=allow .
 ```
 
-Pure Python, requires Python >= 3.8. Hard runtime deps: `requests`,
-`unblock_requests`. `curl-cffi` is an optional stealth fallback.
+## Quickstart
 
-## Usage
+The output comes from [synthetic responses](docs/fixtures/README.md). The substance is invented.
 
 ```python
 import pytripsit
 
-drugs = pytripsit.get_all_drugs()              # every factsheet (cached)
-lsd = pytripsit.get_drug("acid")               # by slug / name / alias -> Drug | None
-inter = pytripsit.get_interaction("lsd", "mdma")
-print(inter)                                   # "lsd + mdma: Low Risk & Synergy"
-
-matrix = pytripsit.category_matrix()           # category x category combo chart
+drug = pytripsit.get_drug("sample dust")
+print(drug.name, drug.categories, drug.duration)
+print(pytripsit.get_interaction("exampline", "2x-test"))
 ```
 
-See [`docs/`](docs/README.md) for the full guide, and [`examples/`](examples) for
-runnable scripts. The reverse-engineered API reference (routes, parameters, and
-response fields) lives in [`docs/reverse-engineering.md`](docs/reverse-engineering.md).
-
-## Dataset
-
-```bash
-pytripsit-dataset drugs  --out drugs.jsonl
-pytripsit-dataset combos --out combos.jsonl --delay 3
-pytripsit-dataset all    --out tripsit_dataset
+```text
+Exampline ['stimulant'] 1-2 hours
+exampline + 2x-test: Caution
 ```
 
-There are two configs: `drugs` (one row per factsheet) and `combos` (the category
-combo matrix). See [`docs/dataset.md`](docs/dataset.md) and [`PROVENANCE.md`](PROVENANCE.md).
+## Documentation
 
-## Rate limiting
-
-TripSit rate-limits aggressively (`429 Too many requests`). The transport
-throttles to a default 2-second gap. Raise it for bulk combo crawls:
-
-```python
-pytripsit.set_delay(3.0)
-```
-
-## Related projects
-
-- [pyerowid](https://github.com/LeMetadatarr/pyerowid) — Erowid substance data client, joins on the same normalised substance name.
-- [pypsychonaut](https://github.com/LeMetadatarr/pypsychonaut) — PsychonautWiki substance data client, joins on the same normalised substance name.
+| Page | What you get there |
+| :--- | :--- |
+| [Documentation index](docs/index.md) | The reading order |
+| [Factsheets](docs/drugs.md) | Look up a drug, its fields and identifiers |
+| [Pair ratings](docs/interactions.md) | A pair of drugs, the category matrix and their limits |
+| [Datasets](docs/dataset.md) | The JSONL export and its fields |
+| [Connection and errors](docs/connection.md) | Delay, session, proxy, timeout, errors |
 
 ## License
 
-Apache-2.0. The TripSit data itself is © TripSit and redistributed here as a
-structured substance-name lexicon and entity dataset. See
-[`PROVENANCE.md`](PROVENANCE.md).
+The code is Apache-2.0. The licence does not cover TripSit data.

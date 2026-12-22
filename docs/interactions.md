@@ -1,89 +1,65 @@
-# Interactions & combos
+# Pair ratings
+<!-- agent-hint
+covers: how to get the TripSit rating of two drugs, the category matrix and the limits
+source: pytripsit/api.py, pytripsit/models.py
+generated: no
+verify: python ../.github/scripts/check_examples.py
+see: dataset.md
+-->
 
-TripSit's interaction endpoint resolves *drug pairs* (by slug/name/alias) and
-returns a risk label. The famous TripSit combo chart, however, is
-*category × category*. `pytripsit` exposes both: per-pair lookups and a derived
-category matrix built from one exemplar drug per category.
+This page gets the rating that TripSit gives a pair of drugs. The examples use [synthetic responses](fixtures/README.md) with invented ratings.
 
-## A single drug pair
+## Example
 
 ```python
 import pytripsit
 
-inter = pytripsit.get_interaction("lsd", "mdma")
-print(inter)              # "lsd + mdma: Low Risk & Synergy"
-
-inter.drug_a, inter.drug_b   # the inputs you passed
-inter.status                 # risk label: "Low Risk & Synergy", "Caution",
-                             #   "Unsafe", "Dangerous", ...
-inter.definition             # what the status means
-inter.note                   # pair-specific note
-inter.color, inter.emoji     # presentation hints from TripSit
-inter.found                  # False when TripSit can't resolve the pair
+pair = pytripsit.get_interaction("exampline", "2x-test")
+print(pair.status, "|", pair.note, "|", pair.found)
+print(pytripsit.get_interaction("exampline", "nothing").found)
+empty = pytripsit.get_interaction("exampline", "empty")
+print(repr(empty.status), empty.found)
 ```
 
-Each call queries TripSit live (no caching), so it honours the transport delay.
-A pair TripSit cannot resolve yields an `Interaction` with `found=False` and
-empty fields rather than raising:
+```text
+Caution | Invented note. | True
+False
+'' True
+```
+
+`get_interaction` sends one request for each call. It returns `found=False` when the response item holds `err`. A response with an empty `data` list gives `found=True` and an empty `status` ([issue 9](https://github.com/LeMetadatarr/pytripsit/issues/9)). Treat an empty `status` as "no answer", not as "no risk".
+
+## Fields of `Interaction`
+
+| Field | Content |
+| :--- | :--- |
+| `drug_a`, `drug_b` | The names that you gave |
+| `status` | The rating text of TripSit |
+| `definition`, `note` | Text of TripSit about the rating and about the pair |
+| `category_a`, `category_b` | The names that TripSit sends back. The matrix replaces them with category names |
+| `color`, `emoji`, `thumbnail`, `source` | Display values and the source text |
+| `found` | `False` for a pair with an error item |
+
+## Category matrix
 
 ```python
-miss = pytripsit.get_interaction("lsd", "not-a-real-drug")
-assert miss.found is False
+import pytripsit
+
+pytripsit.set_delay(2)
+rows = pytripsit.category_matrix({"psychedelic": "2x-test", "stimulant": "exampline"})
+for row in rows:
+    print(row.category_a, row.category_b, row.drug_a, row.drug_b, row.status)
 ```
 
-## The category combo matrix
-
-`category_matrix` rebuilds TripSit's category-by-category chart. Because the API
-only resolves drug pairs, it picks one representative drug per category (see
-`CATEGORY_EXEMPLARS`), queries every unordered category pair once, and relabels
-each result with the category names.
-
-```python
-matrix = pytripsit.category_matrix()
-for inter in matrix:
-    print(f"{inter.category_a:>16} x {inter.category_b:<16} -> {inter.status}")
+```text
+psychedelic psychedelic 2x-test 2x-test Low Risk & Synergy
+psychedelic stimulant 2x-test exampline Caution
+stimulant stimulant exampline exampline Low Risk & Synergy
 ```
 
-On each returned `Interaction`:
+`category_matrix` is not the TripSit combination chart. The API rates pairs of drugs, so the function asks for one example drug of each category. A row is the rating of that pair only. It says nothing about the other drugs of the two categories.
 
-- `category_a` / `category_b` hold the **category** names.
-- `drug_a` / `drug_b` hold the **exemplar drugs** used to probe that pair.
-
-### Options
-
-```python
-# Skip the diagonal (category against itself).
-pairs = pytripsit.category_matrix(include_self=False)
-
-# Override the exemplar drug for one or more categories.
-custom = pytripsit.category_matrix(
-    exemplars={"psychedelic": "psilocin", "stimulant": "amphetamine"},
-)
-```
-
-The default exemplars:
-
-```python
-pytripsit.CATEGORY_EXEMPLARS
-# {"psychedelic": "lsd", "stimulant": "mdma", "depressant": "alcohol", ...}
-```
-
-### Cost and rate limiting
-
-`category_matrix` issues O(n²/2) live requests — one per unordered category pair.
-TripSit rate-limits hard, so keep the transport delay generous before a full run:
-
-```python
-pytripsit.set_delay(3.0)
-matrix = pytripsit.category_matrix()
-```
-
-Build a lookup table keyed by the category pair:
-
-```python
-table = {(i.category_a, i.category_b): i.status for i in matrix}
-print(table[("psychedelic", "stimulant")])
-```
+`CATEGORY_EXEMPLARS` holds the default example drugs. An argument replaces the whole table. `include_self=False` leaves out the pairs of a category with itself. The default table gives one request for each of its pairs.
 
 ---
-[← Drugs](drugs.md) · [Home](README.md) · [Models →](models.md)
+[← Factsheets](drugs.md) · [Home](index.md) · [Next →](dataset.md)

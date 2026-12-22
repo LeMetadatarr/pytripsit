@@ -1,85 +1,86 @@
-# Drugs
+# Factsheets
+<!-- agent-hint
+covers: how to look up a TripSit factsheet and what its fields are
+source: pytripsit/api.py, pytripsit/models.py, pytripsit/ids.py
+generated: no
+verify: python ../.github/scripts/check_examples.py
+see: interactions.md
+-->
 
-TripSit factsheets are fetched once from the `getAllDrugs` endpoint and cached
-in-process. Each factsheet becomes a [`Drug`](models.md) dataclass.
+This page looks up one factsheet and builds identifiers from it. The data comes from TripSit. The examples use [synthetic responses](fixtures/README.md).
 
-## Fetching the corpus
+## Example
 
 ```python
 import pytripsit
 
-drugs = pytripsit.get_all_drugs()        # List[Drug], cached
-drugs = pytripsit.get_all_drugs(refresh=True)   # re-fetch from the API
-
-by_slug = pytripsit.get_all_drugs_map()  # {slug: Drug}
-mdma = by_slug["mdma"]
+drug = pytripsit.get_drug("EX-1")
+print(drug.slug, drug.aliases)
+print(drug.dose, drug.onset)
+print(pytripsit.get_drug("2xtest"))
+print(pytripsit.categories())
 ```
 
-The first call hits the network; every later call returns the cached list until
-you pass `refresh=True`.
+```text
+exampline ['ex-1', 'sample dust']
+{'Oral': {'Light': '1 unit'}} 10-20 minutes
+None
+['psychedelic', 'stimulant']
+```
 
-## Looking up one drug
+## Lookup
 
-`get_drug` resolves a slug, the pretty name, or any alias. Matching is
-case-insensitive and punctuation-insensitive, so `"2C-B"`, `"2c b"` and `"2cb"`
-all resolve to the same factsheet. It returns `None` when nothing matches.
+The first call reads all factsheets with `getAllDrugs` and keeps them in memory. `refresh=True` reads them again.
+
+`get_drug(name)` matches the slug, the display name and each alias. The match ignores case and white space. It does not ignore punctuation, so `2xtest` does not find `2X-Test` ([issue 10](https://github.com/LeMetadatarr/pytripsit/issues/10)). It returns `None` for no match.
+
+| Call | Returns |
+| :--- | :--- |
+| `get_drug(name_or_alias, refresh=False)` | `Drug` or `None` |
+| `get_all_drugs(refresh=False)` | List of `Drug` |
+| `get_all_drugs_map(refresh=False)` | Dictionary of slug to `Drug` |
+| `categories(refresh=False)` | Sorted list of the categories |
+
+## Fields of `Drug`
+
+| Field | Content |
+| :--- | :--- |
+| `slug`, `pretty_name`, `aliases`, `categories` | Names and categories |
+| `summary` | `properties.summary` of TripSit |
+| `dose` | Route of administration, then tier, then the amount as TripSit writes it |
+| `dose_note` | Note on the amounts |
+| `duration`, `onset`, `after_effects` | Text with the unit, such as `1-2 hours` |
+| `properties` | The other text fields of the factsheet |
+| `links`, `sources` | Links and citations from TripSit |
+
+An empty value means that the response had no such field. It does not mean that there is no risk or no dose. `name`, `roas` (routes that have amounts), `all_names()` and `as_dict` are also there.
+
+## Identifiers
 
 ```python
-acid = pytripsit.get_drug("acid")     # alias of LSD
-assert acid is pytripsit.get_drug("lsd")
-assert pytripsit.get_drug("not-a-real-drug") is None
+import pytripsit
+
+drug = pytripsit.get_drug("exampline")
+print(pytripsit.drug_to_extra(drug)["tripsit_xref"])
+print(pytripsit.normalize_substance("2X-Test"))
+print(pytripsit.id_from_url("https://tripsit.me/combo?drug=exampline"))
 ```
 
-## Inspecting a factsheet
-
-```python
-d = pytripsit.get_drug("ketamine")
-
-d.slug            # "ketamine"
-d.name            # pretty_name, falling back to slug
-d.aliases         # ["Ket", "K", ...]
-d.categories      # ["dissociative", ...]
-d.summary         # short factsheet summary
-d.roas            # routes of administration with a dose table
-d.dose            # {RoA: {tier: dose_string}}, e.g. {"Insufflated": {"Light": "10-30mg", ...}}
-d.dose_note       # free-text dosing caveat
-d.duration        # "1-2 hours"
-d.onset           # "5-15 minutes"
-d.after_effects   # "1-12 hours"
-d.properties      # free-text fields: avoid, half-life, marquis, ...
-d.links           # related links
-d.sources         # {label: [urls]}
+```text
+exampline, ex1, sampledust
+2xtest
+exampline
 ```
 
-`Drug` is iterable over its names via `all_names()` (slug + pretty name +
-aliases, de-duplicated):
+| Call | Result |
+| :--- | :--- |
+| `drug_to_extra(drug)` | Dictionary of strings with `tripsit_` keys |
+| `normalize_substance(name)` | Lower case, only `a` to `z` and digits |
+| `xref_keys(drug)` | That form of each name of the drug |
+| `factsheet_url(slug)` | `https://drugs.tripsit.me/<slug>` |
+| `id_from_url(url)` | The slug from a `/factsheet/<slug>` or `?drug=<slug>` address, or `None` |
 
-```python
-for name in d.all_names():
-    print(name)
-```
-
-## Categories
-
-```python
-cats = pytripsit.categories()   # sorted distinct categories across the corpus
-# ['benzodiazepine', 'depressant', 'dissociative', 'opioid', 'psychedelic', ...]
-```
-
-Filter the corpus by category with a comprehension:
-
-```python
-psychedelics = [d for d in pytripsit.get_all_drugs() if "psychedelic" in d.categories]
-```
-
-## Serialising
-
-Every `Drug` has an `as_dict` property for plain-JSON output:
-
-```python
-import json
-print(json.dumps(pytripsit.get_drug("lsd").as_dict, indent=2, ensure_ascii=False))
-```
+Two names can give the same key. Check a match before you join data about substances from two sources.
 
 ---
-[← Quickstart](quickstart.md) · [Home](README.md) · [Interactions & combos →](interactions.md)
+[Home](index.md) · [Next →](interactions.md)

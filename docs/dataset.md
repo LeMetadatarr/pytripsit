@@ -1,58 +1,34 @@
-# Dataset
+# Datasets
+<!-- agent-hint
+covers: how to write factsheets and pair ratings to JSONL and what each row holds
+source: pytripsit/dataset.py
+generated: no
+verify: python ../.github/scripts/check_examples.py
+see: connection.md
+-->
 
-`pytripsit.dataset` builds HF-publishable datasets from the TripSit corpus. Rows
-are flat JSON dicts emitted lazily, so you can stream straight to disk without
-holding the corpus in memory.
+This page writes TripSit data to JSONL files. The examples use [synthetic responses](fixtures/README.md).
 
-> The data is © TripSit, redistributed here as a structured substance-name
-> lexicon and entity dataset. See [`PROVENANCE.md`](../PROVENANCE.md).
+## Terms
 
-## Configs
+The [terms of TripSit](../README.md#terms-of-tripsit) forbid robots that copy the content. The source database has a noncommercial licence. Get permission from TripSit before you make or publish a dataset. Keep the copyright notice with each copy.
 
-| Config | Source | One row per |
-| --- | --- | --- |
-| `drugs` | `get_all_drugs()` | factsheet |
-| `combos` | `category_matrix()` | category pair |
-
-`CONFIGS == ("drugs", "combos")`.
-
-### `drugs` row
-
-`slug`, `pretty_name`, `aliases`, `categories`, `summary`, `dose`, `dose_note`,
-`duration`, `onset`, `after_effects`, `properties`, `links`, `xref`, `url`.
-
-### `combos` row
-
-`category_a`, `category_b`, `drug_a`, `drug_b`, `status`, `definition`, `note`,
-`color`, `found`.
-
-## Python API
+## Example
 
 ```python
 from pytripsit import dataset
 
-# Lazily yield rows (handy with a limit for validation).
-for row in dataset.iter_rows("drugs", limit=5):
-    print(row["slug"], row["categories"])
-
-# Stream one config to JSONL; returns the row count written.
-n = dataset.export_jsonl("drugs", "drugs.jsonl")
-print(n, "rows")
-
-# combos accepts an exemplar override (forwarded to category_matrix).
-dataset.export_jsonl("combos", "combos.jsonl",
-                     exemplars={"psychedelic": "psilocin"})
-
-# Export every config into a directory; returns {config: count}.
-counts = dataset.export_all("tripsit_dataset")
+print(dataset.export_jsonl("drugs", "drugs.jsonl", limit=1))
+for row in dataset.iter_rows("drugs", limit=1):
+    print(row["slug"], row["xref"], row["url"])
 ```
 
-`iter_rows` raises `ValueError` for an unknown config.
+```text
+1
+exampline ['exampline', 'ex1', 'sampledust'] https://drugs.tripsit.me/exampline
+```
 
-## CLI
-
-The package installs a `pytripsit-dataset` entry point (and is runnable as
-`python -m pytripsit.dataset`):
+## Command line
 
 ```bash
 pytripsit-dataset drugs --out drugs.jsonl --limit 10
@@ -60,15 +36,26 @@ pytripsit-dataset combos --out combos.jsonl --delay 3
 pytripsit-dataset all --out tripsit_dataset
 ```
 
-| Flag | Effect |
-| --- | --- |
-| `config` | `drugs`, `combos`, or `all` (positional). |
-| `--out` | Output `.jsonl` file (or directory for `all`). |
-| `--limit` | Cap rows (validation). |
-| `--delay` | Seconds between HTTP requests (TripSit rate-limits). |
-| `--quiet` | Suppress progress output. |
+| Option | Default | Effect |
+| :--- | :--- | :--- |
+| `drugs`, `combos` or `all` | required | What to export |
+| `--out` | `<config>.jsonl`, or the folder `tripsit_dataset` | Output |
+| `--limit N` | no limit | Write at most `N` rows. `all` ignores it |
+| `--delay SECONDS` | `2` | Time between requests |
+| `--quiet` | off | No progress text |
 
-The `combos` config issues O(n²/2) live requests. Pass a generous `--delay`.
+`--limit` cuts the rows only. The `combos` export sends all its requests first.
+
+## Rows
+
+| Config | Fields |
+| :--- | :--- |
+| `drugs` | `slug`, `pretty_name`, `aliases`, `categories`, `summary`, `dose`, `dose_note`, `duration`, `onset`, `after_effects`, `properties`, `links`, `xref`, `url` |
+| `combos` | `category_a`, `category_b`, `drug_a`, `drug_b`, `status`, `definition`, `note`, `color`, `found` |
+
+A `combos` row rates two example drugs, not two categories. See [Category matrix](interactions.md#category-matrix).
+
+`export_all(out_dir)` writes both files and returns the row counts. `iter_rows` raises `ValueError` for another config name. An export has no checkpoint, and a new run replaces the file.
 
 ---
-[← IDs & cross-reference](ids.md) · [Home](README.md) · [API reference →](reverse-engineering.md)
+[← Pair ratings](interactions.md) · [Home](index.md) · [Next →](connection.md)
