@@ -49,7 +49,7 @@ A TripSit drug-pair interaction result, returned by `getInteraction/<a>/<b>`.
 | Field | Type | Notes |
 | --- | --- | --- |
 | `drug_a` / `drug_b` | `str` | The inputs passed to `get_interaction`. |
-| `status` | `str` | Risk label: `Low Risk & Synergy`, `Caution`, `Unsafe`, `Dangerous`, ... |
+| `status` | `str` | A label of `pytripsit.models.RATINGS`, `"unknown rating"`, or `""` when the answer holds no rating. |
 | `category_a` / `category_b` | `str` | Echoed drug keys from TripSit. `category_matrix` relabels them with category names. |
 | `definition` | `str` | What the status means. |
 | `note` | `str` | Pair-specific note. |
@@ -57,14 +57,19 @@ A TripSit drug-pair interaction result, returned by `getInteraction/<a>/<b>`.
 | `emoji` | `str` | Presentation emoji. |
 | `thumbnail` | `str` | Chart thumbnail URL. |
 | `source` | `str` | Source attribution. |
-| `found` | `bool` | `False` when TripSit can't resolve the pair. |
+| `found` | `bool` | `True` only for a known label. `False` does not mean that the pair is safe. |
+| `unknown_rating` | `str` | The raw rating text that the library does not classify, else `""`. |
+| `conflict` | `List[str]` | All rating texts when the answer holds different ones. `status` is then the most severe known label, or `"unknown rating"`. |
 
 Helpers:
 
 - `as_dict` (property): full plain-dict view.
 - `Interaction.from_api(drug_a, drug_b, data)`: build from a `getInteraction`
-  data object. An error or empty object yields `found=False`.
-- `str(inter)` → `"<a> + <b>: <status or 'unknown'>"`.
+  data object. An error item or an object without a known rating yields
+  `found=False`.
+- `rating` (property): the text for display, which is the label,
+  `unknown rating '<text>'` or `no rating`, with the conflicting ratings.
+- `str(inter)` → `"<a> + <b>: <rating>"`.
 
 ```python
 i = pytripsit.get_interaction("lsd", "mdma")

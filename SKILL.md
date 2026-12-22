@@ -71,20 +71,23 @@ if drug:
 ### `get_interaction(drug_a, drug_b) -> Interaction`
 
 Fetch the TripSit interaction between two substances (by slug, name, or alias).
-Live request each call. Returns an `Interaction` with `found=False` when TripSit
-has no data for the pair.
+Live request each call. `found` is `True` only for a rating that the library
+knows. `found=False` has two causes: TripSit has no entry for the pair, or it
+sent a rating that the library does not know. A broken answer raises
+`TripSitError`.
 
 ```python
 from pytripsit import get_interaction
 ix = get_interaction("mdma", "alcohol")
-print(ix.status)      # e.g. "Caution" / "Dangerous" / "Low Risk & Synergy"
-print(ix.definition)  # human-readable explanation
-print(ix.note)        # optional extra note
-print(ix.found)       # False if TripSit has no entry for this pair
+print(ix.status)          # a known label, "unknown rating", or "" for no entry
+print(ix.unknown_rating)  # the raw text of a rating that is not classified
+print(ix.conflict)        # all labels, when TripSit sent different ones
+print(ix.definition)      # human-readable explanation
+print(ix.note)            # optional extra note
 ```
 
-Key `Interaction` fields: `drug_a`, `drug_b`, `status`, `definition`, `note`,
-`found`.
+Key `Interaction` fields: `drug_a`, `drug_b`, `status`, `unknown_rating`,
+`conflict`, `definition`, `note`, `found`.
 
 ---
 
@@ -132,8 +135,18 @@ Use `pytripsit.set_delay(seconds)` to tune the per-request delay if needed.
   milligrams. Onset is 30 to 60 minutes, and effects last 3 to 5 hours."
 - State interaction severity directly: "MDMA and alcohol: Caution. [definition
   text]." For `Dangerous` status, lead with "Warning — dangerous combination."
-- Answer "is it safe to combine X and Y?" with the `status` and `definition`
-  from `get_interaction`. If `found=False`, say "TripSit has no interaction
-  data for this pair."
+- Answer "is it safe to combine X and Y?" from `get_interaction`. Never answer
+  that a pair is safe. There are three cases:
+  - Known rating (`found` is `True`): say the `status` label as it is, then the
+    `definition`. A "Low Risk" label is not a statement that the pair is safe.
+  - Rating that the library does not know (`unknown_rating` is not empty): say
+    "TripSit rates this pair as '<unknown_rating>'. This library does not
+    classify that rating, so do not take it as safe."
+  - No entry (`status` is empty): say "TripSit gives no rating for this pair.
+    This does not mean that the pair is safe."
+- If `conflict` is not empty, say that TripSit sent different ratings and name
+  each of them.
+- If the call raises an error, say that the rating could not be read. Do not
+  say that there is no entry.
 - Keep responses factual and non-judgmental. Never moralize or add unsolicited
   warnings beyond what TripSit's own data states.
