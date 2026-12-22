@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.2a1](https://github.com/LeMetadatarr/pytripsit/tree/0.0.2a1) (2026-12-22)
+
+[Full Changelog](https://github.com/LeMetadatarr/pytripsit/compare/0.0.1a1...0.0.2a1)
+
+**Merged pull requests:**
+
+- fix\(ci\): pass only the secrets each reusable workflow declares [\#6](https://github.com/LeMetadatarr/pytripsit/pull/6) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.0.1a1](https://github.com/LeMetadatarr/pytripsit/tree/0.0.1a1) (2026-08-14)
 
 [Full Changelog](https://github.com/LeMetadatarr/pytripsit/compare/564d72bd2d6b9407d378103fef5e6751c2381ce6...0.0.1a1)
