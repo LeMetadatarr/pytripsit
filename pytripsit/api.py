@@ -5,7 +5,7 @@ is fetched once and cached in-process; pass ``refresh=True`` to re-fetch.
 """
 from __future__ import annotations
 
-from typing import Callable, Dict, List, Optional
+from typing import Callable, Dict, List, Optional, Tuple
 
 from pytripsit import _clean, transport
 from pytripsit._clean import slugify
@@ -32,17 +32,25 @@ CATEGORY_EXEMPLARS: Dict[str, str] = {
 }
 
 _drug_cache: Optional[Dict[str, Drug]] = None
-_alias_index: Optional[Dict[str, Optional[str]]] = None
+_alias_index: Optional[Dict[str, Tuple[str, ...]]] = None
+
+
+class AmbiguousDrugName(LookupError):
+    """A name fits more than one drug. ``candidates`` holds their slugs."""
+
+    def __init__(self, name: str, candidates: Tuple[str, ...]) -> None:
+        super().__init__(f"{name!r} fits more than one drug: {', '.join(candidates)}")
+        self.candidates = candidates
 
 
 def _build_alias_index(
     drugs: Dict[str, Drug], key: Callable[[str], str] = slugify
-) -> Dict[str, Optional[str]]:
-    """Map each name key to a slug, or to ``None`` if two drugs claim it.
+) -> Dict[str, Tuple[str, ...]]:
+    """Map each name key to the slugs of the drugs that claim it.
 
     A slug wins over a display name, and a display name wins over an alias.
     """
-    index: Dict[str, Optional[str]] = {}
+    index: Dict[str, Tuple[str, ...]] = {}
     for names in (lambda d: [d.slug], lambda d: [d.pretty_name],
                   lambda d: d.aliases):
         claims: Dict[str, set] = {}
@@ -51,7 +59,7 @@ def _build_alias_index(
                 claims.setdefault(key(name), set()).add(slug)
         for k, slugs in claims.items():
             if k and k not in index:
-                index[k] = slugs.pop() if len(slugs) == 1 else None
+                index[k] = tuple(sorted(slugs))
     return index
 
 
@@ -82,18 +90,24 @@ def get_all_drugs_map(refresh: bool = False) -> Dict[str, Drug]:
 def get_drug(name_or_alias: str, refresh: bool = False) -> Optional[Drug]:
     """Look up one drug by slug, pretty name, or alias (case/punct-insensitive).
 
-    Returns ``None`` if no factsheet matches, or if the name fits more than one.
+    Punctuation is ignored, but not a ``+``, a minus sign, a prime or the
+    break between two numbers. Returns ``None`` if no factsheet matches.
+
+    Raises:
+        AmbiguousDrugName: the name fits more than one drug.
     """
     get_all_drugs(refresh=refresh)
     assert _drug_cache is not None and _alias_index is not None
     key = slugify(name_or_alias)
-    if key in _alias_index:
-        slug = _alias_index[key]
-    else:
-        slug = _build_alias_index(_drug_cache, _clean.squash).get(_clean.squash(name_or_alias))
-    if slug is None:
+    slugs = _alias_index.get(key)
+    if slugs is None:
+        loose = _build_alias_index(_drug_cache, _clean.squash)
+        slugs = loose.get(_clean.squash(name_or_alias))
+    if slugs is None:
         return None
-    return _drug_cache[slug]
+    if len(slugs) > 1:
+        raise AmbiguousDrugName(name_or_alias, slugs)
+    return _drug_cache[slugs[0]]
 
 
 def get_interaction(drug_a: str, drug_b: str) -> Interaction:

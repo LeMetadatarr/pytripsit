@@ -1,6 +1,9 @@
 """Name lookup and request timeout. All data is invented."""
+import runpy
 import socket
+import sys
 import time
+from pathlib import Path
 
 import pytest
 import requests
@@ -12,8 +15,10 @@ from pytripsit import api, transport
 @pytest.fixture
 def drugs(monkeypatch):
     def install(mapping):
+        full = {slug: {"name": slug, "pretty_name": slug, "properties": {}, **fields}
+                for slug, fields in mapping.items()}
         monkeypatch.setattr(transport, "get_json",
-                            lambda path: {"err": None, "data": [mapping]})
+                            lambda path: {"err": None, "data": [full]})
         monkeypatch.setattr(api, "_drug_cache", None)
         monkeypatch.setattr(api, "_alias_index", None)
     return install
@@ -30,15 +35,75 @@ def test_punctuation_is_ignored(drugs, name):
     assert _slug(name) == "2x-test"
 
 
+def _candidates(name):
+    with pytest.raises(pytripsit.AmbiguousDrugName) as error:
+        pytripsit.get_drug(name)
+    assert all(slug in str(error.value) for slug in error.value.candidates)
+    return error.value.candidates
+
+
 @pytest.mark.parametrize("name", ["abc", "a.b.c"])
-def test_name_that_fits_two_drugs_is_not_guessed(drugs, name):
+def test_name_that_fits_two_drugs_lists_them(drugs, name):
     drugs({"one": {"aliases": ["a-bc"]}, "two": {"aliases": ["ab-c"]}})
-    assert _slug(name) is None
+    assert _candidates(name) == ("one", "two")
 
 
-def test_alias_shared_by_two_drugs_is_not_guessed(drugs):
+def test_alias_shared_by_two_drugs_lists_them(drugs):
+    drugs({"two": {"aliases": ["dust"]}, "one": {"aliases": ["dust"]}})
+    assert _candidates("dust") == ("one", "two")
+
+
+@pytest.mark.parametrize("stored,query", [
+    ("(+)-examine", "examine"),
+    ("(+)-examine", "(-)-examine"),
+    ("(−)-examine", "examine"),
+    ("examine", "(+)-examine"),
+    ("examine", "(-)-examine"),
+    ("examine", "-examine"),
+    ("examine+", "examine"),
+    ("examine'", "examine"),
+    ("examine-(-)", "examine"),
+    ("1,4-examine", "14-examine"),
+    ("2,5-examine", "25 examine"),
+])
+def test_a_sign_with_meaning_is_not_dropped(drugs, stored, query):
+    drugs({stored: {}})
+    assert _slug(query) is None
+
+
+@pytest.mark.parametrize("stored,query", [
+    ("(+)-examine", "(+)examine"),
+    ("(-)-examine", "( - ) examine"),
+    ("(−)-examine", "(-)-examine"),
+    ("1,4-examine", "1.4 examine"),
+    ("4′-examine", "4'examine"),
+    ("2c-x", "2CX"),
+])
+def test_punctuation_without_meaning_is_ignored(drugs, stored, query):
+    drugs({stored: {}})
+    assert _slug(query) == stored
+
+
+def test_the_two_signs_stay_apart(drugs):
+    drugs({"(+)-examine": {}, "(-)-examine": {}})
+    assert (_slug("(+) examine"), _slug("(-) examine"), _slug("examine")) == (
+        "(+)-examine", "(-)-examine", None)
+
+
+@pytest.mark.parametrize("name,argument", [
+    ("02_get_drug.py", "dust"),
+    ("07_external_ids.py", "dust"),
+    ("08_xref_lookup.py", "du-st"),
+])
+def test_examples_name_the_candidates(drugs, monkeypatch, capsys, name, argument):
     drugs({"one": {"aliases": ["dust"]}, "two": {"aliases": ["dust"]}})
-    assert _slug("dust") is None
+    monkeypatch.setattr(sys, "argv", [name, argument])
+    path = Path(__file__).parent.parent / "examples" / name
+    with pytest.raises(SystemExit) as stop:
+        runpy.run_path(str(path), run_name="__main__")
+    out = capsys.readouterr().out
+    assert stop.value.code == 1
+    assert "one, two" in out and "no factsheet" not in out
 
 
 @pytest.mark.parametrize("name", ["beta", "Be-ta"])
@@ -49,7 +114,8 @@ def test_slug_wins_over_the_alias_of_another_drug(drugs, name):
 
 def test_exact_punctuation_picks_between_close_names(drugs):
     drugs({"a-bc": {"name": "a-bc"}, "ab-c": {"name": "ab-c"}})
-    assert (_slug("a-bc"), _slug("ab-c"), _slug("abc")) == ("a-bc", "ab-c", None)
+    assert (_slug("a-bc"), _slug("ab-c")) == ("a-bc", "ab-c")
+    assert _candidates("abc") == ("a-bc", "ab-c")
 
 
 @pytest.mark.parametrize("name", ["xyz", "-", ""])

@@ -8,7 +8,11 @@ import pytripsit
 
 query = sys.argv[1] if len(sys.argv) > 1 else "lsd"
 
-drug = pytripsit.get_drug(query)
+try:
+    drug = pytripsit.get_drug(query)
+except pytripsit.AmbiguousDrugName as error:
+    print(error)
+    raise SystemExit(1)
 if drug is None:
     print(f"no factsheet matches {query!r}")
     raise SystemExit(1)
