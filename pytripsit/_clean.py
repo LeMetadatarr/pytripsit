@@ -52,27 +52,6 @@ def slugify(text: str) -> str:
     return re.sub(r"[\s]+", "", clean_str(text).lower())
 
 
-def squash(text: str) -> str:
-    """Name key without the punctuation and white space that carry no meaning.
-
-    Letters of any script and digits stay. So do ``+``, ``±``, primes, a minus
-    sign (at an end of the name, or alone as in ``(-)``) and the break between
-    two numbers (``1,4`` is not ``14``). A hyphen that joins two parts goes.
-    """
-    s = clean_str(text).casefold()
-    s = re.sub(r"[\u2010-\u2015\u2212]", "-", s)
-    s = re.sub(r"[\u2019\u2032]", "'", s).replace("\u2033", "''")
-    s = re.sub(r"(?<=\d)[^\w+'±]+(?=\d)", "\0", s)
-    s = re.sub(r"\s+", "", s)
-    last = len(s) - 1
-    return "".join(
-        c for i, c in enumerate(s)
-        if c.isalnum() or c in "+±'\0"
-        or (c == "-" and (i in (0, last)
-                          or not (s[i - 1].isalnum() or s[i + 1].isalnum())))
-    )
-
-
 def format_unit(blob: Optional[dict]) -> str:
     """Render a ``{'_unit': 'hours', 'value': '9-14'}`` blob as ``"9-14 hours"``."""
     if not isinstance(blob, dict):

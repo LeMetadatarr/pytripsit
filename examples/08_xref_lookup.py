@@ -15,7 +15,7 @@ print(f"join key for {name!r}: {target}")
 
 hits = [d for d in pytripsit.get_all_drugs() if target in pytripsit.xref_keys(d)]
 if len(hits) > 1:
-    # The join key drops signs, so it cannot choose between these.
+    # The name fits each of them; the key cannot choose.
     print("more than one factsheet has that join key:",
           ", ".join(d.slug for d in hits))
     raise SystemExit(1)

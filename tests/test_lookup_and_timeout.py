@@ -84,6 +84,35 @@ def test_punctuation_without_meaning_is_ignored(drugs, stored, query):
     assert _slug(query) == stored
 
 
+# Written by hand. Each pair of rows with different keys is a pair of names
+# that must not join.
+KEYS = [
+    ("2C-B", "2cb"), ("2c b", "2cb"),
+    ("(+)-examine", "+examine"), ("(-)-examine", "-examine"),
+    ("(−)-examine", "-examine"), ("(±)-examine", "±examine"),
+    ("examine", "examine"), ("examine+", "examine+"),
+    ("α-zed", "alphazed"), ("alpha-zed", "alphazed"), ("β-zed", "betazed"),
+    ("zed", "zed"),
+    ("1,4-diol", "1,4diol"), ("1.4 diol", "1,4diol"), ("14-diol", "14diol"),
+    ("4′-examine", "4'examine"), ("4-examine", "4examine"),
+    ("", ""), ("-", "-"),
+]
+
+
+@pytest.mark.parametrize("name,key", KEYS)
+def test_join_key(name, key):
+    assert pytripsit.normalize_substance(name) == key
+
+
+def test_join_keys_of_a_dataset_row_keep_the_sign(drugs):
+    drugs({"(+)-examine": {}, "(-)-examine": {}})
+    rows = list(pytripsit.dataset.iter_rows("drugs"))
+    assert [row["xref"] for row in rows] == [["+examine"], ["-examine"]]
+    extra = [pytripsit.drug_to_extra(d)["tripsit_xref"]
+             for d in pytripsit.get_all_drugs()]
+    assert extra == ["+examine", "-examine"]
+
+
 def test_the_two_signs_stay_apart(drugs):
     drugs({"(+)-examine": {}, "(-)-examine": {}})
     assert (_slug("(+) examine"), _slug("(-) examine"), _slug("examine")) == (

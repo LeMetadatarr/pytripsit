@@ -9,22 +9,41 @@ from __future__ import annotations
 import re
 from typing import List, Optional
 
+from pytripsit._clean import clean_str
 from pytripsit.models import Drug
 
 #: Cross-reference key prefixes for the harm-reduction sibling corpora. The
-#: shared join value is the *normalised substance name* (lower-case, no spaces).
+#: shared join value is :func:`normalize_substance` of the substance name.
 XREF_NAMESPACES = ("tripsit", "erowid", "psychonautwiki")
+
+
+_GREEK = {ord(letter): name for letter, name in zip(
+    "αβγδεζηθικλμνξοπρστυφχψω",
+    ("alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi "
+     "omicron pi rho sigma tau upsilon phi chi psi omega").split())}
 
 
 def normalize_substance(name: str) -> str:
     """Normalise a substance name into a cross-corpus join key.
 
-    Lower-cases, strips punctuation/whitespace to a single token so that
-    ``"2C-B"``, ``"2c b"`` and ``"2cb"`` collapse to the same key. This is the
-    value that maps a TripSit factsheet onto pyerowid / pypsychonaut
-    substance names.
+    Case, white space and punctuation without meaning are dropped, so
+    ``"2C-B"``, ``"2c b"`` and ``"2cb"`` give one key. Letters, digits, ``+``,
+    ``±``, primes, a minus sign (at an end of the name, or alone as in ``(-)``)
+    and the break between two numbers (``1,4`` is not ``14``) stay. A Greek
+    letter is written as its name, so ``α-`` and ``alpha-`` agree.
     """
-    return re.sub(r"[^a-z0-9]+", "", (name or "").lower())
+    s = clean_str(name).casefold().translate(_GREEK)
+    s = re.sub(r"[\u2010-\u2015\u2212]", "-", s)
+    s = re.sub(r"[\u2019\u2032]", "'", s).replace("\u2033", "''")
+    s = re.sub(r"(?<=\d)[^\w+'±]+(?=\d)", "\0", s)
+    s = re.sub(r"\s+", "", s)
+    last = len(s) - 1
+    return "".join(
+        c for i, c in enumerate(s)
+        if c.isalnum() or c in "+±'\0"
+        or (c == "-" and (i in (0, last)
+                          or not (s[i - 1].isalnum() or s[i + 1].isalnum())))
+    ).replace("\0", ",")
 
 
 def id_from_url(url: str) -> Optional[str]:
