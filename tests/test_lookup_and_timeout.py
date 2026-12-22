@@ -9,7 +9,7 @@ import pytest
 import requests
 
 import pytripsit
-from pytripsit import api, transport
+from pytripsit import api, dataset, transport
 
 
 @pytest.fixture
@@ -106,7 +106,7 @@ def test_join_key(name, key):
 
 def test_join_keys_of_a_dataset_row_keep_the_sign(drugs):
     drugs({"(+)-examine": {}, "(-)-examine": {}})
-    rows = list(pytripsit.dataset.iter_rows("drugs"))
+    rows = list(dataset.iter_rows("drugs"))
     assert [row["xref"] for row in rows] == [["+examine"], ["-examine"]]
     extra = [pytripsit.drug_to_extra(d)["tripsit_xref"]
              for d in pytripsit.get_all_drugs()]
