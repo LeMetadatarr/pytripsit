@@ -66,7 +66,8 @@ def _make_session() -> Any:
     try:
         from unblock_requests import CloudflareSession
 
-        session = CloudflareSession()
+        # An archived copy of a rating must not pass for the current one.
+        session = CloudflareSession(wayback_fallback=False)
         session.headers.update(_HEADERS)
         return session
     except ImportError:

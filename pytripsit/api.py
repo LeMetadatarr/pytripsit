@@ -9,7 +9,7 @@ from typing import Dict, List, Optional
 
 from pytripsit import transport
 from pytripsit._clean import slugify
-from pytripsit.models import Drug, Interaction
+from pytripsit.models import Drug, Interaction, TripSitError
 
 # One representative drug slug per TripSit category, used to derive the
 # category-by-category combo matrix (TripSit's interaction endpoint takes drug
@@ -47,16 +47,21 @@ def get_all_drugs(refresh: bool = False) -> List[Drug]:
     """Fetch every TripSit factsheet as a list of :class:`Drug` objects.
 
     Result is cached in-process. Pass ``refresh=True`` to re-fetch from the API.
+
+    Raises:
+        TripSitError: the response has an error, no factsheets or a malformed
+            one. Nothing is cached, so an unloaded list never reads as "no such drug".
     """
     global _drug_cache, _alias_index
     if _drug_cache is None or refresh:
         payload = transport.get_json("getAllDrugs")
-        data = payload.get("data") or []
-        mapping = data[0] if data and isinstance(data[0], dict) else {}
-        _drug_cache = {
-            slug: Drug.from_api(slug, fs) for slug, fs in mapping.items()
-        }
-        _alias_index = _build_alias_index(_drug_cache)
+        data = payload.get("data")
+        mapping = data[0] if isinstance(data, list) and data else None
+        if (payload.get("err") or not isinstance(mapping, dict) or not mapping
+                or not all(isinstance(fs, dict) and fs for fs in mapping.values())):
+            raise TripSitError("getAllDrugs returned no usable factsheets")
+        drugs = {slug: Drug.from_api(slug, fs) for slug, fs in mapping.items()}
+        _drug_cache, _alias_index = drugs, _build_alias_index(drugs)
     return list(_drug_cache.values())
 
 
@@ -84,12 +89,14 @@ def get_drug(name_or_alias: str, refresh: bool = False) -> Optional[Drug]:
 def get_interaction(drug_a: str, drug_b: str) -> Interaction:
     """Fetch the TripSit interaction between two drugs (by slug/name/alias).
 
-    The pair is queried live each call (no caching). A pair TripSit cannot
-    resolve yields an :class:`Interaction` with ``found=False``.
+    The pair is queried live each call (no caching). An error, or a response
+    without a rating, yields an :class:`Interaction` with ``found=False``.
     """
     payload = transport.get_interaction_json(drug_a, drug_b)
-    data = payload.get("data") or []
-    obj = data[0] if data and isinstance(data[0], dict) else {}
+    data = payload.get("data")
+    obj = data[0] if isinstance(data, list) and data else None
+    if payload.get("err") or not isinstance(obj, dict):
+        obj = {}
     return Interaction.from_api(drug_a, drug_b, obj)
 
 

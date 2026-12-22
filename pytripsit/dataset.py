@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from itertools import chain, islice
 from typing import Dict, Iterator, List, Optional
 
 from pytripsit import api
@@ -88,8 +89,11 @@ def export_jsonl(config: str, path: str, *, limit: Optional[int] = None,
                  verbose: bool = False) -> int:
     """Stream *config* rows to a JSONL file. Returns the row count written."""
     written = 0
+    rows = iter_rows(config, limit=limit, exemplars=exemplars)
+    # Fetch before the file is opened: a failed request must not empty it.
+    first = list(islice(rows, 1))
     with open(path, "w", encoding="utf-8") as fh:
-        for row in iter_rows(config, limit=limit, exemplars=exemplars):
+        for row in chain(first, rows):
             fh.write(json.dumps(row, ensure_ascii=False) + "\n")
             written += 1
             if verbose and written % 50 == 0:

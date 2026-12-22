@@ -13,4 +13,4 @@ matrix = pytripsit.category_matrix(include_self=False)
 
 print(f"{len(matrix)} category pairs\n")
 for inter in matrix:
-    print(f"  {inter.category_a:>16} x {inter.category_b:<16} -> {inter.status or '?'}")
+    print(f"  {inter.category_a:>16} x {inter.category_b:<16} -> {inter.status or 'no rating'}")

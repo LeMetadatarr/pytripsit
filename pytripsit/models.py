@@ -5,6 +5,10 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Optional
 
 
+class TripSitError(RuntimeError):
+    """TripSit answered, but the answer holds no usable data."""
+
+
 @dataclass
 class Drug:
     """A TripSit drug factsheet.
@@ -128,7 +132,10 @@ class Interaction:
     keys back as ``interactionCategoryA``/``B`` (they are the drugs, not broad
     categories — see :func:`pytripsit.api.category_matrix` for the category
     chart). ``status`` is TripSit's risk label (``Low Risk & Synergy``,
-    ``Caution``, ``Unsafe``, ``Dangerous``, ...).
+    ``Caution``, ``Unsafe``, ``Dangerous``, ...), passed on as sent.
+
+    ``found`` is ``True`` only when there is a rating. ``found=False`` means
+    that no rating is known, not that the pair is safe.
     """
 
     drug_a: str
@@ -144,8 +151,12 @@ class Interaction:
     source: str = ""
     found: bool = True
 
+    def __post_init__(self) -> None:
+        self.found = self.found and bool(self.status)
+
     def __str__(self) -> str:
-        return f"{self.drug_a} + {self.drug_b}: {self.status or 'unknown'}"
+        rating = self.status if self.found else "no rating"
+        return f"{self.drug_a} + {self.drug_b}: {rating}"
 
     @property
     def as_dict(self) -> dict:
@@ -168,19 +179,25 @@ class Interaction:
     def from_api(cls, drug_a: str, drug_b: str, data: dict) -> "Interaction":
         """Build an :class:`Interaction` from a ``getInteraction`` data object.
 
-        Pass the inner ``data[0]`` object. A not-found pair yields
-        ``found=False`` with empty fields.
+        Pass the inner ``data[0]`` object. An error object yields
+        ``found=False`` with empty fields. An object without a rating yields
+        ``found=False`` with ``status=""`` and keeps its other fields.
         """
-        from pytripsit._clean import clean_str
+        from pytripsit._clean import clean_or_none, clean_str
 
         data = data or {}
         if data.get("err"):
             return cls(drug_a=clean_str(drug_a), drug_b=clean_str(drug_b),
                        status="", found=False)
+        ratings = (
+            clean_or_none(data.get(key))
+            for key in ("status", "result")
+            if isinstance(data.get(key), str)
+        )
         return cls(
             drug_a=clean_str(drug_a),
             drug_b=clean_str(drug_b),
-            status=clean_str(data.get("status") or data.get("result")),
+            status=next((r for r in ratings if r), ""),
             category_a=clean_str(data.get("interactionCategoryA")),
             category_b=clean_str(data.get("interactionCategoryB")),
             definition=clean_str(data.get("definition")),
@@ -189,5 +206,4 @@ class Interaction:
             emoji=clean_str(data.get("emoji")),
             thumbnail=clean_str(data.get("thumbnail")),
             source=clean_str(data.get("source")),
-            found=True,
         )
