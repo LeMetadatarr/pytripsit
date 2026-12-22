@@ -7,9 +7,8 @@ from __future__ import annotations
 
 from typing import Callable, Dict, List, Optional, Tuple
 
-from pytripsit import transport
+from pytripsit import ids, transport
 from pytripsit._clean import slugify
-from pytripsit.ids import normalize_substance
 from pytripsit.models import Drug, Interaction
 
 # One representative drug slug per TripSit category, used to derive the
@@ -102,8 +101,8 @@ def get_drug(name_or_alias: str, refresh: bool = False) -> Optional[Drug]:
     key = slugify(name_or_alias)
     slugs = _alias_index.get(key)
     if slugs is None:
-        loose = _build_alias_index(_drug_cache, normalize_substance)
-        slugs = loose.get(normalize_substance(name_or_alias))
+        loose = _build_alias_index(_drug_cache, ids.normalize_substance)
+        slugs = loose.get(ids.normalize_substance(name_or_alias))
     if slugs is None:
         return None
     if len(slugs) > 1:
