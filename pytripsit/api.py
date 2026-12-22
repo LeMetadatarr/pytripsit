@@ -5,11 +5,11 @@ is fetched once and cached in-process; pass ``refresh=True`` to re-fetch.
 """
 from __future__ import annotations
 
-from typing import Dict, List, Optional
+from typing import Callable, Dict, List, Optional, Tuple
 
-from pytripsit import transport
+from pytripsit import ids, transport
 from pytripsit._clean import slugify
-from pytripsit.models import Drug, Interaction
+from pytripsit.models import Drug, Interaction, TripSitError
 
 # One representative drug slug per TripSit category, used to derive the
 # category-by-category combo matrix (TripSit's interaction endpoint takes drug
@@ -32,31 +32,63 @@ CATEGORY_EXEMPLARS: Dict[str, str] = {
 }
 
 _drug_cache: Optional[Dict[str, Drug]] = None
-_alias_index: Optional[Dict[str, str]] = None
+_alias_index: Optional[Dict[str, Tuple[str, ...]]] = None
 
 
-def _build_alias_index(drugs: Dict[str, Drug]) -> Dict[str, str]:
-    index: Dict[str, str] = {}
-    for slug, drug in drugs.items():
-        for name in drug.all_names():
-            index.setdefault(slugify(name), slug)
+class AmbiguousDrugName(LookupError):
+    """A name fits more than one drug. ``candidates`` holds their slugs."""
+
+    def __init__(self, name: str, candidates: Tuple[str, ...]) -> None:
+        super().__init__(f"{name!r} fits more than one drug: {', '.join(candidates)}")
+        self.candidates = candidates
+
+
+def _build_alias_index(
+    drugs: Dict[str, Drug], key: Callable[[str], str] = slugify
+) -> Dict[str, Tuple[str, ...]]:
+    """Map each name key to the slugs of the drugs that claim it.
+
+    A slug wins over a display name, and a display name wins over an alias.
+    """
+    index: Dict[str, Tuple[str, ...]] = {}
+    for names in (lambda d: [d.slug], lambda d: [d.pretty_name],
+                  lambda d: d.aliases):
+        claims: Dict[str, set] = {}
+        for slug, drug in drugs.items():
+            for name in names(drug):
+                claims.setdefault(key(name), set()).add(slug)
+        for k, slugs in claims.items():
+            if k and k not in index:
+                index[k] = tuple(sorted(slugs))
     return index
+
+
+def _is_factsheet(entry: object) -> bool:
+    if not isinstance(entry, dict):
+        return False
+    return any(isinstance(entry.get(k), str) and entry[k].strip()
+               for k in ("name", "pretty_name"))
 
 
 def get_all_drugs(refresh: bool = False) -> List[Drug]:
     """Fetch every TripSit factsheet as a list of :class:`Drug` objects.
 
     Result is cached in-process. Pass ``refresh=True`` to re-fetch from the API.
+
+    Raises:
+        TripSitError: the response has an error, no factsheets or a malformed
+            one. Nothing is cached, so an unloaded list never reads as "no such drug".
     """
     global _drug_cache, _alias_index
     if _drug_cache is None or refresh:
         payload = transport.get_json("getAllDrugs")
-        data = payload.get("data") or []
-        mapping = data[0] if data and isinstance(data[0], dict) else {}
-        _drug_cache = {
-            slug: Drug.from_api(slug, fs) for slug, fs in mapping.items()
-        }
-        _alias_index = _build_alias_index(_drug_cache)
+        data = payload.get("data")
+        mapping = data[0] if isinstance(data, list) and data else None
+        if (payload.get("err") or not isinstance(mapping, dict) or not mapping
+                or not all(_is_factsheet(fs) for fs in mapping.values())):
+            raise TripSitError("getAllDrugs returned no usable factsheets")
+        drugs = {slug: Drug.from_api(slug, fs) for slug, fs in mapping.items()}
+        _drug_cache, _alias_index = drugs, _build_alias_index(drugs)
     return list(_drug_cache.values())
 
 
@@ -70,26 +102,42 @@ def get_all_drugs_map(refresh: bool = False) -> Dict[str, Drug]:
 def get_drug(name_or_alias: str, refresh: bool = False) -> Optional[Drug]:
     """Look up one drug by slug, pretty name, or alias (case/punct-insensitive).
 
-    Returns ``None`` if no factsheet matches.
+    Punctuation is ignored, but not a ``+``, a minus sign, a prime or the
+    break between two numbers. Returns ``None`` if no factsheet matches.
+
+    Raises:
+        AmbiguousDrugName: the name fits more than one drug.
     """
     get_all_drugs(refresh=refresh)
     assert _drug_cache is not None and _alias_index is not None
     key = slugify(name_or_alias)
-    slug = _alias_index.get(key)
-    if slug is None:
+    slugs = _alias_index.get(key)
+    if slugs is None:
+        loose = _build_alias_index(_drug_cache, ids.normalize_substance)
+        slugs = loose.get(ids.normalize_substance(name_or_alias))
+    if slugs is None:
         return None
-    return _drug_cache[slug]
+    if len(slugs) > 1:
+        raise AmbiguousDrugName(name_or_alias, slugs)
+    return _drug_cache[slugs[0]]
 
 
 def get_interaction(drug_a: str, drug_b: str) -> Interaction:
     """Fetch the TripSit interaction between two drugs (by slug/name/alias).
 
-    The pair is queried live each call (no caching). A pair TripSit cannot
-    resolve yields an :class:`Interaction` with ``found=False``.
+    The pair is queried live each call (no caching). An error item, or a
+    response without a known rating, yields ``found=False``.
+
+    Raises:
+        TripSitError: the response reports an error or has another shape.
     """
     payload = transport.get_interaction_json(drug_a, drug_b)
-    data = payload.get("data") or []
-    obj = data[0] if data and isinstance(data[0], dict) else {}
+    data = payload.get("data")
+    if payload.get("err") or not isinstance(data, list):
+        raise TripSitError("getInteraction returned an error or no data list")
+    obj = data[0] if data else {}
+    if not isinstance(obj, dict) or "error" in obj:
+        raise TripSitError("getInteraction returned an error item")
     return Interaction.from_api(drug_a, drug_b, obj)
 
 

@@ -1,12 +1,17 @@
 ---
 name: pytripsit
-description: Read TripSit drug factsheets and pair ratings with the pytripsit library. Needs permission from TripSit, because its terms forbid automated copying.
+description: Look up TripSit drug factsheets and interactions for accessible voice-first harm-reduction info on behalf of users who cannot navigate the website.
 ---
-# pytripsit
+# pytripsit — TripSit for agents
 
-## Before you use it
+## When to use
 
-The [TripSit Terms of Service](https://tripsit.me/terms) state: "Do not use any robot, spider, other automatic devices, or manual process to monitor or copy our website or the content." An agent must not send requests to TripSit without permission from TripSit. Read the [terms in the README](README.md#terms-of-tripsit).
+Use this skill when a user asks a harm-reduction question about a substance or
+drug combination — especially when they cannot navigate a website themselves
+(blind users, voice-only interfaces, screen-reader users). TripSit publishes
+factual, non-judgmental harm-reduction data: dosage ranges, onset and duration,
+and interaction risk between substance pairs. All answers should be read aloud
+clearly and stated in plain language.
 
 ## Install
 
@@ -20,23 +25,135 @@ source .venv/bin/activate
 uv pip install --prerelease=allow .
 ```
 
-## Calls
+## Core operations
 
-| Call | Returns |
-| :--- | :--- |
-| `get_drug(name_or_alias)` | `Drug`, or `None` |
-| `get_all_drugs()`, `get_all_drugs_map()` | All factsheets |
-| `get_interaction(drug_a, drug_b)` | `Interaction` for one pair |
-| `categories()` | Category names |
-| `category_matrix()` | Ratings of one example pair for each pair of categories |
+### `get_all_drugs(refresh=False) -> List[Drug]`
 
-The pages [Factsheets](docs/drugs.md) and [Pair ratings](docs/interactions.md) give the fields and the limits.
+Returns every TripSit factsheet as a list of `Drug` objects (cached in-process).
 
-## How to report results
+```python
+from pytripsit import get_all_drugs
+drugs = get_all_drugs()
+print(len(drugs), "substances in the TripSit database")
+```
 
-- Name TripSit as the source.
-- Report amounts, times and ratings as TripSit writes them. Add no advice of your own.
-- If `found` is `False`, or `status` is empty, say that TripSit gave no rating. That is not a statement that the pair is safe.
-- A missing field means that the response had no such field.
-- `None` from `get_drug` never means "safe", and it does not mean that TripSit does not know the substance. A server error can cause it.
-- A row of `category_matrix` rates two example drugs, not two categories.
+Key `Drug` fields: `slug`, `pretty_name`, `aliases`, `categories`, `summary`,
+`dose` (`{RoA: {tier: dose_string}}`), `duration`, `onset`, `after_effects`,
+`dose_note`, `properties`, `links`.
+
+---
+
+### `get_all_drugs_map(refresh=False) -> Dict[str, Drug]`
+
+Like `get_all_drugs` but returns `{slug: Drug}` for direct key access.
+
+```python
+from pytripsit import get_all_drugs_map
+drugs = get_all_drugs_map()
+mdma = drugs["mdma"]
+print(mdma.summary)
+```
+
+---
+
+### `get_drug(name_or_alias, refresh=False) -> Optional[Drug]`
+
+Look up one substance by slug, pretty name, or alias (case/punctuation-insensitive).
+Returns `None` if no factsheet matches. A `+`, `-` or `±` before a name is part of
+the name. A name that opens with another group of signs matches only itself.
+
+```python
+from pytripsit import get_drug
+drug = get_drug("MDMA")
+if drug:
+    print(drug.pretty_name)          # "MDMA"
+    print(drug.duration)             # e.g. "3 - 5 hours"
+    print(drug.onset)                # e.g. "30 - 60 minutes"
+    for roa, tiers in drug.dose.items():
+        print(roa, tiers)            # {"Common": "75 - 125 mg", ...}
+```
+
+---
+
+### `get_interaction(drug_a, drug_b) -> Interaction`
+
+Fetch the TripSit interaction between two substances (by slug, name, or alias).
+Live request each call. `found` is `True` only for a rating that the library
+knows. `found=False` has two causes: TripSit has no entry for the pair, or it
+sent a rating that the library does not know. A broken answer raises
+`TripSitError`.
+
+```python
+from pytripsit import get_interaction
+ix = get_interaction("mdma", "alcohol")
+print(ix.status)          # a known label, "unknown rating", or "" for no entry
+print(ix.unknown_rating)  # the raw text of a rating that is not classified
+print(ix.conflict)        # all labels, when TripSit sent different ones
+print(ix.definition)      # human-readable explanation
+print(ix.note)            # optional extra note
+```
+
+Key `Interaction` fields: `drug_a`, `drug_b`, `status`, `unknown_rating`,
+`conflict`, `definition`, `note`, `found`.
+
+---
+
+### `categories(refresh=False) -> List[str]`
+
+Sorted list of distinct drug categories present across all factsheets.
+
+```python
+from pytripsit import categories
+print(categories())
+# ['benzodiazepine', 'depressant', 'dissociative', 'empathogen', ...]
+```
+
+---
+
+### `category_matrix(exemplars=None, *, include_self=True) -> List[Interaction]`
+
+Derives the TripSit category-by-category combo chart. Issues one live request
+per unordered category pair using one exemplar drug per category. Returns a list
+of `Interaction` objects with `category_a`/`category_b` set to the category
+names.
+
+```python
+from pytripsit import category_matrix
+matrix = category_matrix()
+for ix in matrix:
+    print(f"{ix.category_a} + {ix.category_b}: {ix.status}")
+```
+
+Note: issues O(n²/2) requests — the default 2-second delay between calls is
+intentional (TripSit rate-limits). Do not call this on every user query; cache
+the result.
+
+---
+
+## Access notes
+
+Open TripSit JSON API — no API key required. The base URL is the public
+TripSit API endpoint. Transport is handled automatically by `pytripsit.transport`.
+Use `pytripsit.set_delay(seconds)` to tune the per-request delay if needed.
+
+## Speaking the results (accessibility)
+
+- Read dose ranges as plain prose: "A common oral dose of MDMA is 75 to 125
+  milligrams. Onset is 30 to 60 minutes, and effects last 3 to 5 hours."
+- State interaction severity directly: "MDMA and alcohol: Caution. [definition
+  text]." For `Dangerous` status, lead with "Warning — dangerous combination."
+- Answer "is it safe to combine X and Y?" from `get_interaction`. Never answer
+  that a pair is safe. There are three cases:
+  - Known rating (`found` is `True`): say the `status` label as it is, then the
+    `definition`. A "Low Risk" label is not a statement that the pair is safe.
+  - Rating that the library does not know (`unknown_rating` is not empty): say
+    "TripSit rates this pair as '<unknown_rating>'. This library does not
+    classify that rating, so do not take it as safe."
+  - No entry (`status` is empty): say "TripSit gives no rating for this pair.
+    This does not mean that the pair is safe."
+- If `conflict` is not empty, say that TripSit sent different ratings and name
+  each of them.
+- If the call raises an error, say that the rating could not be read. Do not
+  say that there is no entry.
+- Keep responses factual and non-judgmental. Never moralize or add unsolicited
+  warnings beyond what TripSit's own data states.

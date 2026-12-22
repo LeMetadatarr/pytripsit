@@ -24,7 +24,7 @@ print(pytripsit.categories())
 ```text
 exampline ['ex-1', 'sample dust']
 {'Oral': {'Light': '1 unit'}} 10-20 minutes
-None
+2X-Test
 ['psychedelic', 'stimulant']
 ```
 
@@ -32,9 +32,11 @@ None
 
 The first call reads all factsheets with `getAllDrugs` and keeps them in memory. `refresh=True` reads them again.
 
-`get_drug(name)` matches the slug, the display name and each alias. The match ignores case and white space. It does not ignore punctuation, so `2xtest` does not find `2X-Test` ([issue 10](https://github.com/LeMetadatarr/pytripsit/issues/10)). It returns `None` for no match.
+`get_drug(name)` matches the slug, the display name and each alias. The match ignores case, white space and punctuation without meaning, so `2xtest` finds `2X-Test`. A `+`, `-` or `±` before a name is part of the name. A name that opens with another group of signs matches only itself, so `~exampline` gives no match.
 
-`None` never means that a substance or a dose is safe. It also does not mean that TripSit does not know the substance. A server error with HTTP status 200 is read as an empty list, and pytripsit keeps that list in memory. `get_drug` then returns `None` for every name until you call it with `refresh=True`.
+It returns `None` when no factsheet matches. `None` never means that a substance or a dose is safe. It raises `AmbiguousDrugName`, a `LookupError`, when the name fits more than one drug. `candidates` holds their slugs.
+
+A response with an error, with no factsheets or with a malformed factsheet raises `TripSitError`, and nothing is kept in memory. A response that holds only a part of the factsheets, each well formed, is accepted: the library cannot detect it, and `get_drug` returns `None` for the others.
 
 | Call | Returns |
 | :--- | :--- |
@@ -79,7 +81,7 @@ exampline
 | Call | Result |
 | :--- | :--- |
 | `drug_to_extra(drug)` | Dictionary of strings with `tripsit_` keys |
-| `normalize_substance(name)` | Lower case, only `a` to `z` and digits |
+| `normalize_substance(name)` | Join key: lower case, without white space and punctuation without meaning. Letters, digits, `+`, `±`, primes, a minus sign and the break between two numbers stay. A Greek letter is written as its name |
 | `xref_keys(drug)` | That form of each name of the drug |
 | `factsheet_url(slug)` | `https://drugs.tripsit.me/<slug>` |
 | `id_from_url(url)` | The slug from a `/factsheet/<slug>` or `?drug=<slug>` address, or `None` |

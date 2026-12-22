@@ -13,14 +13,17 @@ name = sys.argv[1] if len(sys.argv) > 1 else "2C-B"
 target = pytripsit.normalize_substance(name)
 print(f"join key for {name!r}: {target}")
 
-hit = next(
-    (d for d in pytripsit.get_all_drugs() if target in pytripsit.xref_keys(d)),
-    None,
-)
-if hit is None:
+hits = [d for d in pytripsit.get_all_drugs() if target in pytripsit.xref_keys(d)]
+if len(hits) > 1:
+    # The name fits each of them; the key cannot choose.
+    print("more than one factsheet has that join key:",
+          ", ".join(d.slug for d in hits))
+    raise SystemExit(1)
+if not hits:
     print("no factsheet matches that join key")
     raise SystemExit(1)
 
+hit = hits[0]
 print(f"  -> {hit.name} ({hit.slug})")
 print(f"     url:  {pytripsit.factsheet_url(hit.slug)}")
 print(f"     xref: {', '.join(pytripsit.xref_keys(hit))}")

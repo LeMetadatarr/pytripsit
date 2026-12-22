@@ -1,69 +1,101 @@
-# Pair ratings
+# Interactions & combos
 <!-- agent-hint
-covers: how to get the TripSit rating of two drugs, the category matrix and the limits
+covers: the rating of a pair of drugs, the category matrix and the limits
 source: pytripsit/api.py, pytripsit/models.py
 generated: no
 verify: python ../.github/scripts/check_examples.py
-see: dataset.md
+see: index.md
 -->
 
-This page gets the rating that TripSit gives a pair of drugs. The examples use [synthetic responses](fixtures/README.md) with invented ratings.
+TripSit's interaction endpoint resolves *drug pairs* (by slug/name/alias) and
+returns a risk label. The famous TripSit combo chart, however, is
+*category × category*. `pytripsit` exposes both: per-pair lookups and a derived
+category matrix built from one exemplar drug per category.
 
-## Example
+## A single drug pair
 
-```python
+```py
 import pytripsit
 
-pair = pytripsit.get_interaction("exampline", "2x-test")
-print(pair.status, "|", pair.note, "|", pair.found)
-print(pytripsit.get_interaction("exampline", "nothing").found)
-empty = pytripsit.get_interaction("exampline", "empty")
-print(repr(empty.status), empty.found)
+inter = pytripsit.get_interaction("lsd", "mdma")
+print(inter)              # "lsd + mdma: Low Risk & Synergy"
+
+inter.drug_a, inter.drug_b   # the inputs you passed
+inter.status                 # a known label, "unknown rating", or "" for no entry
+inter.unknown_rating         # the raw text of a rating that is not classified
+inter.conflict               # all labels, when TripSit sent different ones
+inter.definition             # what the status means
+inter.note                   # pair-specific note
+inter.color, inter.emoji     # presentation hints from TripSit
+inter.found                  # True only for a known label
 ```
 
-```text
-Caution | Invented note. | True
-False
-'' True
+Each call queries TripSit live (no caching), so it honours the transport delay.
+A result has one of three cases. No case states that a pair is without risk.
+
+- Known rating: `found` is `True` and `status` is the label.
+- Rating that the library does not know: `found` is `False`, `status` is
+  `"unknown rating"` and `unknown_rating` holds TripSit's text. Show that text,
+  and say that it is not classified.
+- No entry: `found` is `False` and `status` is `""`. TripSit gives no rating
+  for the pair.
+
+A response that reports an error or has another shape raises `TripSitError`.
+
+## The category combo matrix
+
+`category_matrix` rebuilds TripSit's category-by-category chart. Because the API
+only resolves drug pairs, it picks one representative drug per category (see
+`CATEGORY_EXEMPLARS`), queries every unordered category pair once, and relabels
+each result with the category names.
+
+```py
+matrix = pytripsit.category_matrix()
+for inter in matrix:
+    print(f"{inter.category_a:>16} x {inter.category_b:<16} -> {inter.rating}")
 ```
 
-`get_interaction` sends one request for each call. It returns `found=False` when the response item holds `err`. A response with an empty `data` list gives `found=True` and an empty `status` ([issue 9](https://github.com/LeMetadatarr/pytripsit/issues/9)). Treat an empty `status` as "no answer", not as "no risk".
+On each returned `Interaction`:
 
-## Fields of `Interaction`
+- `category_a` / `category_b` hold the **category** names.
+- `drug_a` / `drug_b` hold the **exemplar drugs** used to probe that pair.
 
-| Field | Content |
-| :--- | :--- |
-| `drug_a`, `drug_b` | The names that you gave |
-| `status` | The rating text of TripSit |
-| `definition`, `note` | Text of TripSit about the rating and about the pair |
-| `category_a`, `category_b` | The names that TripSit sends back. The matrix replaces them with category names |
-| `color`, `emoji`, `thumbnail`, `source` | Display values and the source text |
-| `found` | `False` for a pair with an error item |
+### Options
 
-## Rating texts
+```py
+# Skip the diagonal (category against itself).
+pairs = pytripsit.category_matrix(include_self=False)
 
-`status` is the text that TripSit sends. Texts that this project recorded are `Low Risk & Synergy`, `Low Risk & No Synergy`, `Low Risk & Decrease`, `Caution`, `Unsafe`, `Dangerous` and `Serotonin Syndrome`. The list can be incomplete, so do not treat another text as a low risk.
-
-## Category matrix
-
-```python
-import pytripsit
-
-pytripsit.set_delay(2)
-rows = pytripsit.category_matrix({"psychedelic": "2x-test", "stimulant": "exampline"})
-for row in rows:
-    print(row.category_a, row.category_b, row.drug_a, row.drug_b, row.status)
+# Replace the whole table of exemplar drugs.
+custom = pytripsit.category_matrix(
+    exemplars={"psychedelic": "psilocin", "stimulant": "amphetamine"},
+)
 ```
 
-```text
-psychedelic psychedelic 2x-test 2x-test Low Risk & Synergy
-psychedelic stimulant 2x-test exampline Caution
-stimulant stimulant exampline exampline Low Risk & Synergy
+The default exemplars:
+
+```py
+pytripsit.CATEGORY_EXEMPLARS
+# {"psychedelic": "lsd", "stimulant": "mdma", "depressant": "alcohol", ...}
 ```
 
-`category_matrix` is not the TripSit combination chart. The API rates pairs of drugs, so the function asks for one example drug of each category. A row is the rating of that pair only. It says nothing about the other drugs of the two categories.
+### Cost and rate limiting
 
-`CATEGORY_EXEMPLARS` holds the default example drugs. An argument replaces the whole table. `include_self=False` leaves out the pairs of a category with itself. The default table gives one request for each of its pairs.
+`category_matrix` issues O(n²/2) live requests — one per unordered category pair.
+TripSit rate-limits hard, so keep the transport delay generous before a full run:
+
+```py
+pytripsit.set_delay(3.0)
+matrix = pytripsit.category_matrix()
+```
+
+Build a lookup table keyed by the category pair:
+
+```py
+table = {(i.category_a, i.category_b): i.status for i in matrix}
+print(table[("psychedelic", "stimulant")])
+```
+
 
 ---
-[← Factsheets](drugs.md) · [Home](index.md) · [Next →](dataset.md)
+[← Prev](drugs.md) · [Home](index.md) · [Next →](models.md)

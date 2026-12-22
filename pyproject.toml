@@ -9,7 +9,7 @@ description = "Typed Python client for the TripSit open drug/interaction JSON AP
 readme = "README.md"
 license = { text = "Apache-2.0" }
 authors = [{ name = "JarbasAi", email = "jarbasai@mailfence.com" }]
-requires-python = ">=3.8"
+requires-python = ">=3.11"
 dependencies = [
     "requests",
     "unblock_requests",
@@ -43,6 +43,7 @@ where = ["."]
 include = ["pytripsit*"]
 
 [tool.pytest.ini_options]
+addopts = "-m 'not live'"
 markers = [
     "live: tests that hit the live TripSit API (deselected by default with -m 'not live')",
 ]

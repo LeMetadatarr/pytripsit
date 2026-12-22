@@ -32,7 +32,7 @@ The default time between requests is 2 seconds. `set_delay(seconds)` changes it 
 
 ## Session
 
-All requests use one session: an `unblock_requests.CloudflareSession`, which can pass bot checks of a site. Check that TripSit permits your use. The client sends a `User-Agent` header of the Firefox browser.
+All requests use one session: an `unblock_requests.CloudflareSession`, which can pass bot checks of a site. The client sends a `User-Agent` header of the Firefox browser.
 
 | Task | Code |
 | :--- | :--- |
@@ -47,18 +47,22 @@ All requests use one session: an `unblock_requests.CloudflareSession`, which can
 uv pip install --prerelease=allow ".[stealth]"
 ```
 
-pytripsit sets no time limit on a request ([issue 11](https://github.com/LeMetadatarr/pytripsit/issues/11)).
+Each request has a time limit of 30 seconds. Set `pytripsit.transport.TIMEOUT` to change it.
+
+The session never takes an answer from a web archive. With `UNBLOCK_REQUESTS_TRANSPORT=wayback` in the environment, each request raises `TripSitError`, unless you use plain `requests`.
 
 ## Errors
 
 | Error | Cause |
 | :--- | :--- |
 | `requests.HTTPError` | HTTP status 400 or higher, such as 429 for too many requests |
-| `RuntimeError` | The server sent a challenge page or a block page |
-| `requests.ConnectionError` | Network failure without `curl-cffi` |
+| `pytripsit.TripSitError` | The answer holds an error or no usable data, or the environment asks for a web archive |
+| `pytripsit.AmbiguousDrugName` | A name of `get_drug` fits more than one drug |
+| `RuntimeError` | The server sent a challenge page or a block page. `TripSitError` is a subclass of `RuntimeError` |
+| `requests.ConnectionError`, `requests.Timeout` | Network failure or time limit without `curl-cffi`. With it, the classes are those of `curl_cffi` |
 | `ValueError` | The response is not JSON |
 
-pytripsit does not read the `err` field of a response with HTTP status 200. `get_all_drugs` then returns an empty list when the response has no data.
+A request that raises gave no rating. Do not read it as "no entry" or as "safe".
 
 ---
-[← Datasets](dataset.md) · [Home](index.md)
+[← Prev](reverse-engineering.md) · [Home](index.md)

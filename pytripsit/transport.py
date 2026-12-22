@@ -14,9 +14,12 @@ Endpoints used:
 """
 from __future__ import annotations
 
+import os
 import time
 from typing import Any, Optional
 from urllib.parse import quote
+
+from pytripsit.models import TripSitError
 
 BASE_URL = "https://tripbot.tripsit.me"
 API_URL = "https://tripbot.tripsit.me/api/tripsit"
@@ -33,6 +36,8 @@ _last_request: float = 0.0
 # TripSit rate-limits hard; default to a courteous gap between calls.
 _min_delay: float = 2.0
 _force_requests: bool = False
+#: Seconds to wait for the server before a request fails.
+TIMEOUT: float = 30.0
 
 
 def set_delay(seconds: float) -> None:
@@ -66,7 +71,8 @@ def _make_session() -> Any:
     try:
         from unblock_requests import CloudflareSession
 
-        session = CloudflareSession()
+        # An archived copy of a rating must not pass for the current one.
+        session = CloudflareSession(wayback_fallback=False)
         session.headers.update(_HEADERS)
         return session
     except ImportError:
@@ -127,11 +133,17 @@ def get_json(path: str) -> Any:
 
     Raises:
         requests.HTTPError: on non-2xx HTTP responses (including ``429``).
+        TripSitError: the environment asks for archived copies.
     """
+    mode = os.environ.get("UNBLOCK_REQUESTS_TRANSPORT", "").strip().lower()
+    if mode == "wayback" and not _force_requests:
+        raise TripSitError(
+            "UNBLOCK_REQUESTS_TRANSPORT=wayback would answer from a web archive, "
+            "and an old rating can be wrong. Unset the variable.")
     _throttle()
     session = get_session()
     url = f"{API_URL}/{path.lstrip('/')}"
-    resp = session.get(url)
+    resp = session.get(url, timeout=TIMEOUT)
     resp.raise_for_status()
     return resp.json()
 

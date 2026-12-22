@@ -9,7 +9,7 @@ see: ../README.md
 
 pytripsit reads TripSit drug factsheets and pair ratings into Python objects.
 
-Read the [terms of TripSit](../README.md#terms-of-tripsit) first. To install the library, see the [quickstart](../README.md#quickstart).
+To install the library, see the [quickstart](../README.md#quickstart).
 
 ## Pages
 
@@ -17,5 +17,7 @@ Read the [terms of TripSit](../README.md#terms-of-tripsit) first. To install the
 | :--- | :--- |
 | [Factsheets](drugs.md) | Look up a drug, its fields and identifiers |
 | [Pair ratings](interactions.md) | A pair of drugs, the category matrix and their limits |
+| [Models](models.md) | The fields of `Drug` and `Interaction` |
 | [Datasets](dataset.md) | The JSONL export and its fields |
+| [API reference](reverse-engineering.md) | The routes of the TripSit API |
 | [Connection and errors](connection.md) | Delay, session, proxy, timeout, errors |

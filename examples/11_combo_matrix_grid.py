@@ -15,5 +15,5 @@ for cat_a in cats:
     for cat_b in cats:
         key = (cat_a, cat_b) if (cat_a, cat_b) in table else (cat_b, cat_a)
         inter = table.get(key)
-        status = inter.status if inter and inter.found else "-"
+        status = inter.rating if inter else "no rating"
         print(f"  {cat_a:>16} x {cat_b:<16} {status}")

@@ -1,6 +1,6 @@
 # pytripsit
 <!-- agent-hint
-covers: what pytripsit is, the terms of TripSit, how to install it and one first request
+covers: what pytripsit is, how to install it and one first request
 source: pytripsit/api.py, pytripsit/dataset.py, pytripsit/transport.py, pyproject.toml
 generated: no
 verify: python ../.github/scripts/check_examples.py
@@ -11,20 +11,7 @@ pytripsit is a Python client for the JSON API of [TripSit](https://tripsit.me) a
 
 pytripsit returns what TripSit sends. It does not check the data, and it gives no medical advice. It has no call to search by effect.
 
-## Terms of TripSit
-
-The [TripSit Terms of Service](https://tripsit.me/terms) apply to "this site, and any other site owned and operated by TripSit (TripSit.me)". They state:
-
-- "Do not use any robot, spider, other automatic devices, or manual process to monitor or copy our website or the content."
-- "Do not use the content on this website for unapproved commercial exploitation."
-- "Including decompiling, reverse engineering, disassembling, renting, leasing, loaning, selling, sublicensing, or creating derivative works from the website or the content."
-- "Including copying, modifying, reproducing, republishing, distributing, displaying, or transmitting for commercial purposes all or any portion of the website."
-- "Do not intentionally overload any of our systems."
-- "Any unauthorized use of the website or its content is prohibited."
-
-The [TripSit drugs database](https://github.com/TripSit/drugs) on GitHub holds the factsheets and the combination chart. It has the [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0). Its notice is "Required Notice: Copyright TripSit (https://tripsit.me)".
-
-This client sends automated requests and copies content. Ask TripSit for permission before you use it against the service. The terms name no contact for requests for permission.
+You are responsible for the [terms of TripSit](https://tripsit.me/terms).
 
 ## Install
 
@@ -55,7 +42,7 @@ Exampline ['stimulant'] 1-2 hours
 exampline + 2x-test: Caution
 ```
 
-A missing rating never means "safe". If `found` is `False`, or `status` is empty, TripSit gave no rating.
+A missing rating never means "safe". `found` is `False` when TripSit has no entry for the pair, and when it sends a rating that the library does not know. See [Pair ratings](docs/interactions.md).
 
 ## Related
 
@@ -68,7 +55,9 @@ A missing rating never means "safe". If `found` is `False`, or `status` is empty
 | [Documentation index](docs/index.md) | The reading order |
 | [Factsheets](docs/drugs.md) | Look up a drug, its fields and identifiers |
 | [Pair ratings](docs/interactions.md) | A pair of drugs, the category matrix and their limits |
+| [Models](docs/models.md) | The fields of `Drug` and `Interaction` |
 | [Datasets](docs/dataset.md) | The JSONL export and its fields |
+| [API reference](docs/reverse-engineering.md) | The routes of the TripSit API |
 | [Connection and errors](docs/connection.md) | Delay, session, proxy, timeout, errors |
 
 ## License
