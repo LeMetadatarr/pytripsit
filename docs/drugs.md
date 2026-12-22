@@ -34,6 +34,8 @@ The first call reads all factsheets with `getAllDrugs` and keeps them in memory.
 
 `get_drug(name)` matches the slug, the display name and each alias. The match ignores case and white space. It does not ignore punctuation, so `2xtest` does not find `2X-Test` ([issue 10](https://github.com/LeMetadatarr/pytripsit/issues/10)). It returns `None` for no match.
 
+`None` never means that a substance or a dose is safe. It also does not mean that TripSit does not know the substance. A server error with HTTP status 200 is read as an empty list, and pytripsit keeps that list in memory. `get_drug` then returns `None` for every name until you call it with `refresh=True`.
+
 | Call | Returns |
 | :--- | :--- |
 | `get_drug(name_or_alias, refresh=False)` | `Drug` or `None` |
@@ -54,6 +56,8 @@ The first call reads all factsheets with `getAllDrugs` and keeps them in memory.
 | `links`, `sources` | Links and citations from TripSit |
 
 An empty value means that the response had no such field. It does not mean that there is no risk or no dose. `name`, `roas` (routes that have amounts), `all_names()` and `as_dict` are also there.
+
+`Drug` does not hold the `combos`, effect lists or effect links that a factsheet response can have.
 
 ## Identifiers
 

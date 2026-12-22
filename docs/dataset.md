@@ -53,7 +53,7 @@ pytripsit-dataset all --out tripsit_dataset
 | `drugs` | `slug`, `pretty_name`, `aliases`, `categories`, `summary`, `dose`, `dose_note`, `duration`, `onset`, `after_effects`, `properties`, `links`, `xref`, `url` |
 | `combos` | `category_a`, `category_b`, `drug_a`, `drug_b`, `status`, `definition`, `note`, `color`, `found` |
 
-A `combos` row rates two example drugs, not two categories. See [Category matrix](interactions.md#category-matrix).
+A `combos` row rates two example drugs, not two categories. A row with `found` false or an empty `status` holds no rating, and that never means "safe". See [Category matrix](interactions.md#category-matrix).
 
 `export_all(out_dir)` writes both files and returns the row counts. `iter_rows` raises `ValueError` for another config name. An export has no checkpoint, and a new run replaces the file.
 

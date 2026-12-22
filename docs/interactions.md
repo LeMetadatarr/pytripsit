@@ -40,6 +40,10 @@ False
 | `color`, `emoji`, `thumbnail`, `source` | Display values and the source text |
 | `found` | `False` for a pair with an error item |
 
+## Rating texts
+
+`status` is the text that TripSit sends. Texts that this project recorded are `Low Risk & Synergy`, `Low Risk & No Synergy`, `Low Risk & Decrease`, `Caution`, `Unsafe`, `Dangerous` and `Serotonin Syndrome`. The list can be incomplete, so do not treat another text as a low risk.
+
 ## Category matrix
 
 ```python

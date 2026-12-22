@@ -38,4 +38,5 @@ The pages [Factsheets](docs/drugs.md) and [Pair ratings](docs/interactions.md) g
 - Report amounts, times and ratings as TripSit writes them. Add no advice of your own.
 - If `found` is `False`, or `status` is empty, say that TripSit gave no rating. That is not a statement that the pair is safe.
 - A missing field means that the response had no such field.
+- `None` from `get_drug` never means "safe", and it does not mean that TripSit does not know the substance. A server error can cause it.
 - A row of `category_matrix` rates two example drugs, not two categories.

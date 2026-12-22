@@ -24,7 +24,7 @@ The [TripSit Terms of Service](https://tripsit.me/terms) apply to "this site, an
 
 The [TripSit drugs database](https://github.com/TripSit/drugs) on GitHub holds the factsheets and the combination chart. It has the [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0). Its notice is "Required Notice: Copyright TripSit (https://tripsit.me)".
 
-This client sends automated requests and copies content. Ask TripSit for permission before you use it against the service. The terms give `[email protected]` and the TripSit Discord as contacts.
+This client sends automated requests and copies content. Ask TripSit for permission before you use it against the service. The terms name no contact for requests for permission.
 
 ## Install
 
@@ -54,6 +54,12 @@ print(pytripsit.get_interaction("exampline", "2x-test"))
 Exampline ['stimulant'] 1-2 hours
 exampline + 2x-test: Caution
 ```
+
+A missing rating never means "safe". If `found` is `False`, or `status` is empty, TripSit gave no rating.
+
+## Related
+
+[pyerowid](https://github.com/LeMetadatarr/pyerowid) and [pypsychonaut](https://github.com/LeMetadatarr/pypsychonaut) are clients for Erowid and PsychonautWiki. The [normalised name](docs/drugs.md#identifiers) is the join key.
 
 ## Documentation
 
