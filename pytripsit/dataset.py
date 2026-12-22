@@ -22,6 +22,7 @@ import argparse
 import json
 import os
 from typing import Dict, Iterator, List, Optional
+from uuid import uuid4
 
 from pytripsit import api
 from pytripsit.ids import factsheet_url, xref_keys
@@ -61,6 +62,7 @@ def _combo_row(inter: Interaction) -> dict:
         "color": inter.color,
         "found": inter.found,
         "unknown_rating": inter.unknown_rating,
+        "conflict": inter.conflict,
     }
 
 
@@ -85,6 +87,11 @@ def iter_rows(config: str, *, limit: Optional[int] = None,
         yield row
 
 
+def _temporary(path: str) -> str:
+    """A name in the folder of ``path`` that no other run uses."""
+    return f"{path}.{uuid4().hex}.part"
+
+
 def export_jsonl(config: str, path: str, *, limit: Optional[int] = None,
                  exemplars: Optional[Dict[str, str]] = None,
                  verbose: bool = False) -> int:
@@ -95,7 +102,7 @@ def export_jsonl(config: str, path: str, *, limit: Optional[int] = None,
     written = 0
     # A pipe or a device is written directly.
     direct = os.path.exists(path) and not os.path.isfile(path)
-    target = path if direct else f"{path}.part"
+    target = path if direct else _temporary(path)
     try:
         with open(target, "w", encoding="utf-8") as fh:
             for row in iter_rows(config, limit=limit, exemplars=exemplars):
@@ -120,16 +127,17 @@ def export_all(out_dir: str, *, verbose: bool = True) -> Dict[str, int]:
     """
     os.makedirs(out_dir, exist_ok=True)
     paths = {c: os.path.join(out_dir, f"{c}.jsonl") for c in CONFIGS}
+    temporary = {path: _temporary(path) for path in paths.values()}
     counts: Dict[str, int] = {}
     try:
         for config, path in paths.items():
-            counts[config] = export_jsonl(config, f"{path}.new", verbose=verbose)
-        for path in paths.values():
-            os.replace(f"{path}.new", path)
+            counts[config] = export_jsonl(config, temporary[path], verbose=verbose)
+        for path, written in temporary.items():
+            os.replace(written, path)
     finally:
-        for path in paths.values():
-            if os.path.exists(f"{path}.new"):
-                os.remove(f"{path}.new")
+        for written in temporary.values():
+            if os.path.exists(written):
+                os.remove(written)
     return counts
 
 

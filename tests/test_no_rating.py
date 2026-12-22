@@ -1,5 +1,6 @@
 """A pair without a rating is never reported as found. All data is invented."""
 import json
+import re
 import runpy
 import sys
 from pathlib import Path
@@ -53,34 +54,76 @@ def test_no_rating_is_not_found(monkeypatch, payload):
     assert str(inter) == "exampline + 2x-test: no rating"
 
 
-@pytest.mark.parametrize("item,status", [
-    ({"status": "Low Risk & Synergy"}, "Low Risk & Synergy"),
-    ({"status": "Low Risk & No Synergy"}, "Low Risk & No Synergy"),
-    ({"status": "Low Risk & Decrease"}, "Low Risk & Decrease"),
-    ({"result": "Caution"}, "Caution"),
-    ({"result": "Unsafe"}, "Unsafe"),
-    ({"status": "Dangerous"}, "Dangerous"),
-    ({"status": "unknown", "result": "Dangerous"}, "Dangerous"),
-])
-def test_known_rating(monkeypatch, item, status):
-    _answer(monkeypatch, {"err": None, "data": [item]})
+# Every label of the repository: docs/reverse-engineering.md and the saved
+# samples in tests/fixtures. Severity follows the colours of that table.
+LABELS = [
+    ("Low Risk & Synergy", 1), ("Low Risk & No Synergy", 1),
+    ("Low Risk & Decrease", 1), ("Caution", 2), ("Unsafe", 3),
+    ("Dangerous", 4), ("Serotonin Syndrome", 4),
+]
+
+
+@pytest.mark.parametrize("label,severity", LABELS)
+@pytest.mark.parametrize("key", ["status", "result"])
+def test_every_label_of_the_repository_is_found(monkeypatch, label, severity, key):
+    _answer(monkeypatch, {"err": None, "data": [{key: label}]})
     inter = pytripsit.get_interaction("exampline", "2x-test")
-    assert (inter.found, inter.status, inter.unknown_rating) == (True, status, "")
-    assert str(inter) == f"exampline + 2x-test: {status}"
+    assert (inter.found, inter.status, inter.conflict) == (True, label, [])
+    assert str(inter) == f"exampline + 2x-test: {label}"
+    assert pytripsit.models.RATINGS[label] == severity
+
+
+def test_table_holds_every_label_of_the_docs_and_fixtures():
+    root = Path(__file__).parent
+    doc = (root.parent / "docs" / "reverse-engineering.md").read_text()
+    table = doc.split("Status vocabulary")[1].split("\n###")[0]
+    labels = set(re.findall(r"^\| `([^`]+)` \|", table, re.M))
+    for fixture in (root / "fixtures").glob("*.json"):
+        labels |= set(re.findall(r'"(?:status|result)": "([^"]+)"', fixture.read_text()))
+    assert labels == {label for label, _ in LABELS}
+
+
+@pytest.mark.parametrize("status,result,expected", [
+    ("Dangerous", "Low Risk & Synergy", "Dangerous"),
+    ("Low Risk & Synergy", "Dangerous", "Dangerous"),
+    ("Low Risk & No Synergy", "Unsafe", "Unsafe"),
+    ("Caution", "Serotonin Syndrome", "Serotonin Syndrome"),
+    ("unknown", "Dangerous", "Dangerous"),
+])
+def test_the_most_severe_of_two_ratings_wins(monkeypatch, status, result, expected):
+    _answer(monkeypatch, {"err": None, "data": [{"status": status, "result": result}]})
+    inter = pytripsit.get_interaction("exampline", "2x-test")
+    assert (inter.found, inter.status) == (True, expected)
+    assert inter.conflict == [status, result]
+    assert str(inter).endswith(f"(conflicting ratings: {status}, {result})")
+
+
+@pytest.mark.parametrize("status,result", [
+    ("Low Risk & Synergy", "Invented new rating"),
+    ("Invented new rating", "Caution"),
+])
+def test_an_unknown_text_beside_a_milder_label_wins(monkeypatch, status, result):
+    _answer(monkeypatch, {"err": None, "data": [{"status": status, "result": result}]})
+    inter = pytripsit.get_interaction("exampline", "2x-test")
+    assert (inter.found, inter.status) == (False, "unknown rating")
+    assert (inter.unknown_rating, inter.conflict) == (
+        "Invented new rating", [status, result])
 
 
 @pytest.mark.parametrize("raw", UNKNOWN, ids=str)
 def test_unknown_rating_is_not_found_and_keeps_the_text(monkeypatch, raw):
     _answer(monkeypatch, {"err": None, "data": [{"status": raw}]})
     inter = pytripsit.get_interaction("exampline", "2x-test")
-    assert (inter.found, inter.status, inter.unknown_rating) == (False, "", str(raw))
+    assert (inter.found, inter.status, inter.unknown_rating) == (
+        False, "unknown rating", str(raw))
     assert str(inter) == f"exampline + 2x-test: unknown rating {str(raw)!r}"
     assert inter.as_dict["unknown_rating"] == str(raw)
 
 
 def test_hand_built_unknown_rating_is_not_found():
     inter = Interaction("a", "b", status="ok")
-    assert (inter.found, inter.status, inter.unknown_rating) == (False, "", "ok")
+    assert (inter.found, inter.status, inter.unknown_rating) == (
+        False, "unknown rating", "ok")
 
 
 @pytest.mark.parametrize("payload", BROKEN.values(), ids=BROKEN.keys())
@@ -129,7 +172,8 @@ def test_combo_row_keeps_an_unknown_rating(monkeypatch, tmp_path):
     out = tmp_path / "combos.jsonl"
     dataset.export_jsonl("combos", str(out), exemplars={"x": "exampline"})
     row = json.loads(out.read_text())
-    assert (row["found"], row["status"], row["unknown_rating"]) == (False, "", "ok")
+    assert (row["found"], row["status"], row["unknown_rating"]) == (
+        False, "unknown rating", "ok")
 
 
 def test_combo_rows_and_jsonl_mark_no_rating(monkeypatch, tmp_path):
@@ -174,10 +218,7 @@ FAILED_LOADS = {
     "factsheet is empty": {"err": None, "data": [{"exampline": {}}]},
     "an error object": {"err": None, "data": [{"error": {"code": 500}}]},
     "one bad entry": {"err": None, "data": [{"e": _sheet("e"), "error": {"code": 500}}]},
-    "no name": {"err": None, "data": [{"e": {"pretty_name": "e", "properties": {}}}]},
-    "no properties": {"err": None, "data": [{"e": {"name": "e", "pretty_name": "e"}}]},
-    "aliases is text": {"err": None, "data": [{"e": _sheet("e", aliases="x")}]},
-    "dose is text": {"err": None, "data": [{"e": _sheet("e", formatted_dose="x")}]},
+
 }
 
 
@@ -259,3 +300,46 @@ def test_wayback_transport_is_refused(monkeypatch):
     with pytest.raises(pytripsit.TripSitError, match="archive.*old rating can be wrong"):
         pytripsit.get_interaction("exampline", "2x-test")
     assert archived == []
+
+
+def test_one_sparse_entry_does_not_block_the_lookups(monkeypatch):
+    mapping = {
+        "bare": {"name": "bare"},
+        "odd": {"pretty_name": "Odd", "aliases": "xy", "categories": None,
+                "properties": "text", "formatted_dose": "text"},
+        "e": _sheet("e"),
+    }
+    monkeypatch.setattr(transport, "get_json",
+                        lambda path: {"err": None, "data": [mapping]})
+    monkeypatch.setattr(api, "_drug_cache", None)
+    monkeypatch.setattr(api, "_alias_index", None)
+    assert [pytripsit.get_drug(n).slug for n in ("bare", "odd", "e")] == ["bare", "odd", "e"]
+    assert pytripsit.get_drug("x") is None
+    assert pytripsit.get_drug("odd").aliases == []
+
+
+def test_two_exports_at_once_each_write_a_whole_file(monkeypatch, tmp_path):
+    out = str(tmp_path / "drugs.jsonl")
+    counts = []
+
+    def rows(config, limit=None, exemplars=None):
+        if not counts:
+            counts.append(None)
+            yield {"run": 1, "row": 1}
+            counts[0] = dataset.export_jsonl("drugs", out)
+            yield {"run": 1, "row": 2}
+        else:
+            for row in (1, 2, 3):
+                yield {"run": 2, "row": row}
+
+    monkeypatch.setattr(dataset, "iter_rows", rows)
+    first = dataset.export_jsonl("drugs", out)
+    assert (first, counts) == (2, [3])
+    assert [json.loads(line) for line in open(out)] == [
+        {"run": 1, "row": 1}, {"run": 1, "row": 2}]
+    assert [p.name for p in tmp_path.iterdir()] == ["drugs.jsonl"]
+
+
+def test_plain_pytest_sends_nothing_to_tripsit(pytestconfig):
+    assert "-m 'not live'" in pytestconfig.getini("addopts") or \
+        pytestconfig.getini("addopts") == ["-m", "not live"]

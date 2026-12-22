@@ -46,11 +46,8 @@ def _build_alias_index(drugs: Dict[str, Drug]) -> Dict[str, str]:
 def _is_factsheet(entry: object) -> bool:
     if not isinstance(entry, dict):
         return False
-    names = (entry.get("name"), entry.get("pretty_name"))
-    return (all(isinstance(n, str) and n.strip() for n in names)
-            and isinstance(entry.get("properties"), dict)
-            and all(isinstance(entry.get(k, []), list) for k in ("aliases", "categories"))
-            and isinstance(entry.get("formatted_dose", {}), dict))
+    return any(isinstance(entry.get(k), str) and entry[k].strip()
+               for k in ("name", "pretty_name"))
 
 
 def get_all_drugs(refresh: bool = False) -> List[Drug]:
