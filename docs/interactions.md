@@ -38,9 +38,11 @@ A result has one of three cases. No case states that a pair is without risk.
   `"unknown rating"` and `unknown_rating` holds TripSit's text. Show that text,
   and say that it is not classified.
 - No entry: `found` is `False` and `status` is `""`. TripSit gives no rating
-  for the pair.
+  for the pair, or it does not know one of the names. The answer does not say
+  which.
 
-A response that reports an error or has another shape raises `TripSitError`.
+A response with an error in its `err` field, with an `error` item or with another
+shape raises `TripSitError`. A data item with `"err": true` is read as no entry.
 
 ## The category combo matrix
 
@@ -92,7 +94,7 @@ matrix = pytripsit.category_matrix()
 Build a lookup table keyed by the category pair:
 
 ```py
-table = {(i.category_a, i.category_b): i.status for i in matrix}
+table = {(i.category_a, i.category_b): i.rating for i in matrix}
 print(table[("psychedelic", "stimulant")])
 ```
 

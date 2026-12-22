@@ -59,7 +59,9 @@ print(mdma.summary)
 ### `get_drug(name_or_alias, refresh=False) -> Optional[Drug]`
 
 Look up one substance by slug, pretty name, or alias (case/punctuation-insensitive).
-Returns `None` if no factsheet matches. A `+`, `-` or `±` before a name is part of
+Returns `None` if no factsheet matches. `None` never means that a substance or a
+dose is safe. A name that fits more than one drug raises `AmbiguousDrugName`;
+its `candidates` holds the slugs. A `+`, `-` or `±` before a name is part of
 the name. A name that opens with another group of signs matches only itself.
 
 ```python
@@ -67,10 +69,10 @@ from pytripsit import get_drug
 drug = get_drug("MDMA")
 if drug:
     print(drug.pretty_name)          # "MDMA"
-    print(drug.duration)             # e.g. "3 - 5 hours"
-    print(drug.onset)                # e.g. "30 - 60 minutes"
+    print(drug.duration)             # e.g. "3-5 hours"
+    print(drug.onset)                # e.g. "20-70 minutes"
     for roa, tiers in drug.dose.items():
-        print(roa, tiers)            # {"Common": "75 - 125 mg", ...}
+        print(roa, tiers)            # {'Common': '75-125mg', ...}
 ```
 
 ---
@@ -80,8 +82,8 @@ if drug:
 Fetch the TripSit interaction between two substances (by slug, name, or alias).
 Live request each call. `found` is `True` only for a rating that the library
 knows. `found=False` has two causes: TripSit has no entry for the pair, or it
-sent a rating that the library does not know. A broken answer raises
-`TripSitError`.
+sent a rating that the library does not know. No entry can also mean that
+TripSit does not know one of the names. A broken answer raises `TripSitError`.
 
 ```python
 from pytripsit import get_interaction
@@ -121,7 +123,7 @@ names.
 from pytripsit import category_matrix
 matrix = category_matrix()
 for ix in matrix:
-    print(f"{ix.category_a} + {ix.category_b}: {ix.status}")
+    print(f"{ix.category_a} + {ix.category_b}: {ix.rating}")
 ```
 
 Note: issues O(n²/2) requests — the default 2-second delay between calls is
@@ -139,9 +141,9 @@ Use `pytripsit.set_delay(seconds)` to tune the per-request delay if needed.
 ## Speaking the results (accessibility)
 
 - Read dose ranges as plain prose: "A common oral dose of MDMA is 75 to 125
-  milligrams. Onset is 30 to 60 minutes, and effects last 3 to 5 hours."
+  milligrams. Onset is 20 to 70 minutes, and effects last 3 to 5 hours."
 - State interaction severity directly: "MDMA and alcohol: Caution. [definition
-  text]." For `Dangerous` status, lead with "Warning — dangerous combination."
+  text]." For the labels `Dangerous` and `Serotonin Syndrome`, which have the same severity, say the label first.
 - Answer "is it safe to combine X and Y?" from `get_interaction`. Never answer
   that a pair is safe. There are three cases:
   - Known rating (`found` is `True`): say the `status` label as it is, then the
@@ -149,8 +151,9 @@ Use `pytripsit.set_delay(seconds)` to tune the per-request delay if needed.
   - Rating that the library does not know (`unknown_rating` is not empty): say
     "TripSit rates this pair as '<unknown_rating>'. This library does not
     classify that rating, so do not take it as safe."
-  - No entry (`status` is empty): say "TripSit gives no rating for this pair.
-    This does not mean that the pair is safe."
+  - No entry (`status` is empty): say "TripSit gives no rating for this pair,
+    or it does not know one of the names. This does not mean that the pair is
+    safe."
 - If `conflict` is not empty, say that TripSit sent different ratings and name
   each of them.
 - If the call raises an error, say that the rating could not be read. Do not
