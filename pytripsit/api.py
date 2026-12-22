@@ -5,10 +5,10 @@ is fetched once and cached in-process; pass ``refresh=True`` to re-fetch.
 """
 from __future__ import annotations
 
-from typing import Dict, List, Optional
+from typing import Callable, Dict, List, Optional
 
 from pytripsit import transport
-from pytripsit._clean import slugify
+from pytripsit._clean import slugify, squash
 from pytripsit.models import Drug, Interaction
 
 # One representative drug slug per TripSit category, used to derive the
@@ -32,14 +32,26 @@ CATEGORY_EXEMPLARS: Dict[str, str] = {
 }
 
 _drug_cache: Optional[Dict[str, Drug]] = None
-_alias_index: Optional[Dict[str, str]] = None
+_alias_index: Optional[Dict[str, Optional[str]]] = None
 
 
-def _build_alias_index(drugs: Dict[str, Drug]) -> Dict[str, str]:
-    index: Dict[str, str] = {}
-    for slug, drug in drugs.items():
-        for name in drug.all_names():
-            index.setdefault(slugify(name), slug)
+def _build_alias_index(
+    drugs: Dict[str, Drug], key: Callable[[str], str] = slugify
+) -> Dict[str, Optional[str]]:
+    """Map each name key to a slug, or to ``None`` if two drugs claim it.
+
+    A slug wins over a display name, and a display name wins over an alias.
+    """
+    index: Dict[str, Optional[str]] = {}
+    for names in (lambda d: [d.slug], lambda d: [d.pretty_name],
+                  lambda d: d.aliases):
+        claims: Dict[str, set] = {}
+        for slug, drug in drugs.items():
+            for name in names(drug):
+                claims.setdefault(key(name), set()).add(slug)
+        for k, slugs in claims.items():
+            if k and k not in index:
+                index[k] = slugs.pop() if len(slugs) == 1 else None
     return index
 
 
@@ -70,12 +82,15 @@ def get_all_drugs_map(refresh: bool = False) -> Dict[str, Drug]:
 def get_drug(name_or_alias: str, refresh: bool = False) -> Optional[Drug]:
     """Look up one drug by slug, pretty name, or alias (case/punct-insensitive).
 
-    Returns ``None`` if no factsheet matches.
+    Returns ``None`` if no factsheet matches, or if the name fits more than one.
     """
     get_all_drugs(refresh=refresh)
     assert _drug_cache is not None and _alias_index is not None
     key = slugify(name_or_alias)
-    slug = _alias_index.get(key)
+    if key in _alias_index:
+        slug = _alias_index[key]
+    else:
+        slug = _build_alias_index(_drug_cache, squash).get(squash(name_or_alias))
     if slug is None:
         return None
     return _drug_cache[slug]

@@ -33,6 +33,8 @@ _last_request: float = 0.0
 # TripSit rate-limits hard; default to a courteous gap between calls.
 _min_delay: float = 2.0
 _force_requests: bool = False
+#: Seconds to wait for the server before a request fails.
+TIMEOUT: float = 30.0
 
 
 def set_delay(seconds: float) -> None:
@@ -131,7 +133,7 @@ def get_json(path: str) -> Any:
     _throttle()
     session = get_session()
     url = f"{API_URL}/{path.lstrip('/')}"
-    resp = session.get(url)
+    resp = session.get(url, timeout=TIMEOUT)
     resp.raise_for_status()
     return resp.json()
 

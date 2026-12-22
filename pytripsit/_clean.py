@@ -52,6 +52,11 @@ def slugify(text: str) -> str:
     return re.sub(r"[\s]+", "", clean_str(text).lower())
 
 
+def squash(text: str) -> str:
+    """Lower-case and drop punctuation and white space. Letters of any script stay."""
+    return re.sub(r"[\W_]+", "", clean_str(text).casefold())
+
+
 def format_unit(blob: Optional[dict]) -> str:
     """Render a ``{'_unit': 'hours', 'value': '9-14'}`` blob as ``"9-14 hours"``."""
     if not isinstance(blob, dict):
