@@ -53,7 +53,8 @@ print(mdma.summary)
 ### `get_drug(name_or_alias, refresh=False) -> Optional[Drug]`
 
 Look up one substance by slug, pretty name, or alias (case/punctuation-insensitive).
-Returns `None` if no factsheet matches.
+Returns `None` if no factsheet matches. A `+`, `-` or `±` before a name is part of
+the name. A name that opens with another group of signs matches only itself.
 
 ```python
 from pytripsit import get_drug

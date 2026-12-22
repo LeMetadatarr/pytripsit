@@ -237,3 +237,35 @@ def test_other_racemate_prefixes_are_never_one_isomer(drugs, query):
 def test_readme_claims_no_shared_key_with_the_siblings():
     readme = (Path(__file__).parent.parent / "README.md").read_text()
     assert "joins on the same" not in readme
+
+
+UNKNOWN_SIGNS = ["+,-examine", "+|-examine", "+⁄-examine", "+∕-examine", "+\\-examine",
+                 "+_-examine", "+~-examine", "∓examine", "(∓)-examine", "+,examine",
+                 "-,+examine", "(+,-)-examine", "[+|-]examine", "(+)(-)-examine",
+                 "++examine", "--examine", "⊕-examine", "-⁄+examine", "+/-/+examine",
+                 "+·-examine", "(+;-)-examine", "~examine"]
+
+
+@pytest.mark.parametrize("name", UNKNOWN_SIGNS)
+def test_an_unknown_sign_group_matches_no_drug(drugs, name):
+    drugs({other: {} for other in
+           ["(+)-examine", "(-)-examine", "(±)-examine", "examine"]})
+    assert _slug(name) is None
+
+
+@pytest.mark.parametrize("name,slug", [
+    ("+examine", "(+)-examine"), ("(+)examine", "(+)-examine"),
+    ("[+]-examine", "(+)-examine"), ("-examine", "(-)-examine"),
+    ("(−)-examine", "(-)-examine"), ("±examine", "(±)-examine"),
+    ("[±]-examine", "(±)-examine"), ("+/-.examine", "(±)-examine"),
+])
+def test_a_known_sign_form_matches_its_own_drug(drugs, name, slug):
+    drugs({other: {} for other in
+           ["(+)-examine", "(-)-examine", "(±)-examine", "examine"]})
+    assert _slug(name) == slug
+
+
+def test_a_name_with_an_unknown_sign_group_still_finds_itself(drugs):
+    drugs({"+,-examine": {}, "examine": {}})
+    assert _slug("+,-examine") == "+,-examine"
+    assert _slug("+, -Examine") == "+,-examine"
