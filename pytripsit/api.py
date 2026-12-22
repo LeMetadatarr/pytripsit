@@ -43,6 +43,16 @@ def _build_alias_index(drugs: Dict[str, Drug]) -> Dict[str, str]:
     return index
 
 
+def _is_factsheet(entry: object) -> bool:
+    if not isinstance(entry, dict):
+        return False
+    names = (entry.get("name"), entry.get("pretty_name"))
+    return (all(isinstance(n, str) and n.strip() for n in names)
+            and isinstance(entry.get("properties"), dict)
+            and all(isinstance(entry.get(k, []), list) for k in ("aliases", "categories"))
+            and isinstance(entry.get("formatted_dose", {}), dict))
+
+
 def get_all_drugs(refresh: bool = False) -> List[Drug]:
     """Fetch every TripSit factsheet as a list of :class:`Drug` objects.
 
@@ -58,7 +68,7 @@ def get_all_drugs(refresh: bool = False) -> List[Drug]:
         data = payload.get("data")
         mapping = data[0] if isinstance(data, list) and data else None
         if (payload.get("err") or not isinstance(mapping, dict) or not mapping
-                or not all(isinstance(fs, dict) and fs for fs in mapping.values())):
+                or not all(_is_factsheet(fs) for fs in mapping.values())):
             raise TripSitError("getAllDrugs returned no usable factsheets")
         drugs = {slug: Drug.from_api(slug, fs) for slug, fs in mapping.items()}
         _drug_cache, _alias_index = drugs, _build_alias_index(drugs)
@@ -89,14 +99,19 @@ def get_drug(name_or_alias: str, refresh: bool = False) -> Optional[Drug]:
 def get_interaction(drug_a: str, drug_b: str) -> Interaction:
     """Fetch the TripSit interaction between two drugs (by slug/name/alias).
 
-    The pair is queried live each call (no caching). An error, or a response
-    without a rating, yields an :class:`Interaction` with ``found=False``.
+    The pair is queried live each call (no caching). An error item, or a
+    response without a known rating, yields ``found=False``.
+
+    Raises:
+        TripSitError: the response reports an error or has another shape.
     """
     payload = transport.get_interaction_json(drug_a, drug_b)
     data = payload.get("data")
-    obj = data[0] if isinstance(data, list) and data else None
-    if payload.get("err") or not isinstance(obj, dict):
-        obj = {}
+    if payload.get("err") or not isinstance(data, list):
+        raise TripSitError("getInteraction returned an error or no data list")
+    obj = data[0] if data else {}
+    if not isinstance(obj, dict) or "error" in obj:
+        raise TripSitError("getInteraction returned an error item")
     return Interaction.from_api(drug_a, drug_b, obj)
 
 

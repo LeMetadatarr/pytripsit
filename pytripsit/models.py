@@ -5,6 +5,17 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Optional
 
 
+#: The rating labels that are known. No other text counts as a rating.
+RATINGS = (
+    "Low Risk & Synergy",
+    "Low Risk & No Synergy",
+    "Low Risk & Decrease",
+    "Caution",
+    "Unsafe",
+    "Dangerous",
+)
+
+
 class TripSitError(RuntimeError):
     """TripSit answered, but the answer holds no usable data."""
 
@@ -132,10 +143,11 @@ class Interaction:
     keys back as ``interactionCategoryA``/``B`` (they are the drugs, not broad
     categories — see :func:`pytripsit.api.category_matrix` for the category
     chart). ``status`` is TripSit's risk label (``Low Risk & Synergy``,
-    ``Caution``, ``Unsafe``, ``Dangerous``, ...), passed on as sent.
+    ``Caution``, ``Unsafe``, ``Dangerous``, ...), one of :data:`RATINGS`.
 
-    ``found`` is ``True`` only when there is a rating. ``found=False`` means
-    that no rating is known, not that the pair is safe.
+    ``found`` is ``True`` only with such a label. Any other text is moved to
+    ``unknown_rating``. ``found=False`` means that no rating is known, not that
+    the pair is safe.
     """
 
     drug_a: str
@@ -150,13 +162,25 @@ class Interaction:
     thumbnail: str = ""
     source: str = ""
     found: bool = True
+    unknown_rating: str = ""
 
     def __post_init__(self) -> None:
+        if self.status.casefold() not in (r.casefold() for r in RATINGS):
+            self.unknown_rating = self.status or self.unknown_rating
+            self.status = ""
         self.found = self.found and bool(self.status)
 
+    @property
+    def rating(self) -> str:
+        """The rating for display: the label, or why there is none."""
+        if self.found:
+            return self.status
+        if self.unknown_rating:
+            return f"unknown rating {self.unknown_rating!r}"
+        return "no rating"
+
     def __str__(self) -> str:
-        rating = self.status if self.found else "no rating"
-        return f"{self.drug_a} + {self.drug_b}: {rating}"
+        return f"{self.drug_a} + {self.drug_b}: {self.rating}"
 
     @property
     def as_dict(self) -> dict:
@@ -173,6 +197,7 @@ class Interaction:
             "thumbnail": self.thumbnail,
             "source": self.source,
             "found": self.found,
+            "unknown_rating": self.unknown_rating,
         }
 
     @classmethod
@@ -180,24 +205,25 @@ class Interaction:
         """Build an :class:`Interaction` from a ``getInteraction`` data object.
 
         Pass the inner ``data[0]`` object. An error object yields
-        ``found=False`` with empty fields. An object without a rating yields
-        ``found=False`` with ``status=""`` and keeps its other fields.
+        ``found=False`` with empty fields. An object without a known rating
+        yields ``found=False`` with ``status=""`` and keeps its other fields.
         """
-        from pytripsit._clean import clean_or_none, clean_str
+        from pytripsit._clean import clean_str
 
         data = data or {}
         if data.get("err"):
             return cls(drug_a=clean_str(drug_a), drug_b=clean_str(drug_b),
                        status="", found=False)
-        ratings = (
-            clean_or_none(data.get(key))
+        texts = [
+            clean_str(str(data[key]))
             for key in ("status", "result")
-            if isinstance(data.get(key), str)
-        )
+            if data.get(key) is not None
+        ]
+        known = [t for t in texts if t.casefold() in (r.casefold() for r in RATINGS)]
         return cls(
             drug_a=clean_str(drug_a),
             drug_b=clean_str(drug_b),
-            status=next((r for r in ratings if r), ""),
+            status=next((t for t in known + texts if t), ""),
             category_a=clean_str(data.get("interactionCategoryA")),
             category_b=clean_str(data.get("interactionCategoryB")),
             definition=clean_str(data.get("definition")),
