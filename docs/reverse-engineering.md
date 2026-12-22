@@ -161,22 +161,23 @@ interaction object.
 | `thumbnail` | string | URL to an emoji image. |
 | `source` | string | Attribution string (may be absent). |
 
-**Not-found pair:** when TripSit cannot resolve the pair, `data[0]` contains
-`{"err": true}` (or the `data` array is empty). This client returns an
-`Interaction` with `found=False` and empty fields.
+**Pair without an entry:** `data[0]` contains `{"err": true}`, or the `data`
+array is empty. This client returns an `Interaction` with `found=False` and an
+empty `status`.
 
 #### Status vocabulary (risk labels)
 
-Observed values (not an exhaustive enumeration):
+TripSit's labels, as this client knows them. A response can hold another text,
+which this client keeps in `unknown_rating`.
 
-| Label | Colour | Meaning |
-|-------|--------|---------|
-| `Low Risk & Synergy` | DarkBlue | Works together, no adverse reaction expected. |
-| `Low Risk & No Synergy` | Blue | Safe combination, no notable interaction. |
-| `Caution` | Yellow | Use with care. Some risk. |
-| `Unsafe` | Orange | Significant risk. Avoid it. |
-| `Dangerous` | Red | Potentially lethal combination. |
-| `Serotonin Syndrome` | Red | Risk of serotonin syndrome specifically. |
+| Label | Colour |
+|-------|--------|
+| `Low Risk & Synergy` | DarkBlue |
+| `Low Risk & No Synergy` | Blue |
+| `Caution` | Yellow |
+| `Unsafe` | Orange |
+| `Dangerous` | Red |
+| `Serotonin Syndrome` | Red |
 
 ---
 

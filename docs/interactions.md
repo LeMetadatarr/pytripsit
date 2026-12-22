@@ -14,22 +14,26 @@ inter = pytripsit.get_interaction("lsd", "mdma")
 print(inter)              # "lsd + mdma: Low Risk & Synergy"
 
 inter.drug_a, inter.drug_b   # the inputs you passed
-inter.status                 # risk label: "Low Risk & Synergy", "Caution",
-                             #   "Unsafe", "Dangerous", ...
+inter.status                 # a known label, "unknown rating", or "" for no entry
+inter.unknown_rating         # the raw text of a rating that is not classified
+inter.conflict               # all labels, when TripSit sent different ones
 inter.definition             # what the status means
 inter.note                   # pair-specific note
 inter.color, inter.emoji     # presentation hints from TripSit
-inter.found                  # False when TripSit can't resolve the pair
+inter.found                  # True only for a known label
 ```
 
 Each call queries TripSit live (no caching), so it honours the transport delay.
-A pair TripSit cannot resolve yields an `Interaction` with `found=False` and
-empty fields rather than raising:
+A result has one of three cases. No case states that a pair is without risk.
 
-```python
-miss = pytripsit.get_interaction("lsd", "not-a-real-drug")
-assert miss.found is False
-```
+- Known rating: `found` is `True` and `status` is the label.
+- Rating that the library does not know: `found` is `False`, `status` is
+  `"unknown rating"` and `unknown_rating` holds TripSit's text. Show that text,
+  and say that it is not classified.
+- No entry: `found` is `False` and `status` is `""`. TripSit gives no rating
+  for the pair.
+
+A response that reports an error or has another shape raises `TripSitError`.
 
 ## The category combo matrix
 
@@ -41,7 +45,7 @@ each result with the category names.
 ```python
 matrix = pytripsit.category_matrix()
 for inter in matrix:
-    print(f"{inter.category_a:>16} x {inter.category_b:<16} -> {inter.status}")
+    print(f"{inter.category_a:>16} x {inter.category_b:<16} -> {inter.rating}")
 ```
 
 On each returned `Interaction`:

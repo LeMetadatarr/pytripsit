@@ -24,7 +24,7 @@ holding the corpus in memory.
 ### `combos` row
 
 `category_a`, `category_b`, `drug_a`, `drug_b`, `status`, `definition`, `note`,
-`color`, `found`.
+`color`, `found`, `unknown_rating`, `conflict`.
 
 ## Python API
 

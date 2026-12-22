@@ -60,8 +60,9 @@ No linter or type-checker is configured. Source uses
 - The `getInteraction` endpoint takes *drug* slugs/aliases as PATH params, not
   category names. The category combo matrix (`category_matrix`) probes each
   category pair with one exemplar drug from `CATEGORY_EXEMPLARS`.
-- An unresolvable interaction pair yields `Interaction(found=False)` rather than
-  raising.
+- `Interaction(found=False)` means that no rating is known: there is no entry, or
+  the rating text is in `unknown_rating`. It never means that a pair is without
+  risk. An error response raises `TripSitError`.
 - Throttling is process-global state in `transport.py` (`_min_delay`, shared
   `_session`); `set_delay` / `reset_session` / `use_requests` mutate module globals.
 - `category_matrix` issues O(n^2/2) live requests; keep `set_delay` generous —

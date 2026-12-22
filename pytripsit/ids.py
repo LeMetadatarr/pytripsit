@@ -7,6 +7,7 @@ emits a flat ``extra`` dict whose keys are namespaced ``tripsit_*``.
 from __future__ import annotations
 
 import re
+import unicodedata
 from typing import List, Optional
 
 from pytripsit._clean import clean_str
@@ -23,6 +24,10 @@ _GREEK = {ord(letter): name for letter, name in zip(
      "omicron pi rho sigma tau upsilon phi chi psi omega").split())}
 
 
+# The only sign groups that may open a name: +, - or ±, in brackets or not.
+_SIGN_FORM = re.compile(r"(?:[(\[][+±-][)\]]-?|[+±]-?|-)\.?")
+
+
 def normalize_substance(name: str) -> str:
     """Normalise a substance name into a cross-corpus join key.
 
@@ -31,7 +36,8 @@ def normalize_substance(name: str) -> str:
     ``±``, primes, a minus sign (at an end of the name, or alone as in ``(-)``)
     and the break between two numbers (``1,4`` is not ``14``) stay. A Greek
     letter is written as its name, so ``α-`` and ``alpha-`` agree. ``+/-``,
-    ``+-`` and ``-/+`` are written ``±``.
+    ``+-`` and ``-/+`` are written ``±``. A name that opens with any other group
+    of signs keeps all its characters, so that it matches only itself.
     """
     s = clean_str(name).casefold().translate(_GREEK)
     s = re.sub(r"[\u2010-\u2015\u2212]", "-", s)
@@ -39,6 +45,10 @@ def normalize_substance(name: str) -> str:
     s = re.sub(r"(?<=\d)[^\w+'±]+(?=\d)", "\0", s)
     s = re.sub(r"\s+", "", s)
     s = re.sub(r"\+/?-|-/?\+", "±", s)  # the racemate
+    lead = re.match(r"(?:[^\w\0]|_)*", s)[0]
+    signed = any(c in "+-±" or unicodedata.category(c) in ("Sm", "Pd") for c in lead)
+    if signed and not _SIGN_FORM.fullmatch(lead):
+        return s
     last = len(s) - 1
     return "".join(
         c for i, c in enumerate(s)

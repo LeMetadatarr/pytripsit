@@ -43,6 +43,7 @@ where = ["."]
 include = ["pytripsit*"]
 
 [tool.pytest.ini_options]
+addopts = "-m 'not live'"
 markers = [
     "live: tests that hit the live TripSit API (deselected by default with -m 'not live')",
 ]

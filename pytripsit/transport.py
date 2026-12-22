@@ -14,9 +14,12 @@ Endpoints used:
 """
 from __future__ import annotations
 
+import os
 import time
 from typing import Any, Optional
 from urllib.parse import quote
+
+from pytripsit.models import TripSitError
 
 BASE_URL = "https://tripbot.tripsit.me"
 API_URL = "https://tripbot.tripsit.me/api/tripsit"
@@ -68,7 +71,8 @@ def _make_session() -> Any:
     try:
         from unblock_requests import CloudflareSession
 
-        session = CloudflareSession()
+        # An archived copy of a rating must not pass for the current one.
+        session = CloudflareSession(wayback_fallback=False)
         session.headers.update(_HEADERS)
         return session
     except ImportError:
@@ -129,7 +133,13 @@ def get_json(path: str) -> Any:
 
     Raises:
         requests.HTTPError: on non-2xx HTTP responses (including ``429``).
+        TripSitError: the environment asks for archived copies.
     """
+    mode = os.environ.get("UNBLOCK_REQUESTS_TRANSPORT", "").strip().lower()
+    if mode == "wayback" and not _force_requests:
+        raise TripSitError(
+            "UNBLOCK_REQUESTS_TRANSPORT=wayback would answer from a web archive, "
+            "and an old rating can be wrong. Unset the variable.")
     _throttle()
     session = get_session()
     url = f"{API_URL}/{path.lstrip('/')}"
