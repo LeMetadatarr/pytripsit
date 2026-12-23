@@ -29,3 +29,23 @@ def test_a_number_before_a_remark_keeps_the_unit(value, text):
 def test_no_digit_joins_another_number(text, clean):
     assert clean_str(text) == clean
     assert raw_text(text) == clean
+
+
+@pytest.mark.parametrize("value", [
+    "1-2 (d)", "1 quarter", "1 mnth", "1 minuto", "1-2 (variable)", "3 x", "2 (d.)"])
+def test_an_unknown_word_is_taken_as_a_unit(value):
+    assert format_times({"_unit": "hours", "value": value}) == (value, {})
+
+
+@pytest.mark.parametrize("value, text", [
+    ("1-2 (oral)", "1-2 hours (oral)"),
+    ("1-2 (oral) 3-4 (IV)", "1-2 hours (oral) 3-4 hours (IV)"),
+    ("1-2 (oral), 3-4 (insufflated)", "1-2 hours (oral), 3-4 hours (insufflated)"),
+    ("1-2 (days) 3-4 (IV)", "1-2 (days) 3-4 hours (IV)"),
+    ("1-2 (oral) 3-4 (d)", "1-2 hours (oral) 3-4 (d)"),
+    ("4-6 (IV: 10 seconds) 8 (oral)", "4-6 hours (IV: 10 seconds) 8 hours (oral)"),
+    ("1 to 2", "1 to 2 hours"),
+    ("6 total", "6 total hours"),
+])
+def test_each_range_without_a_unit_gets_one(value, text):
+    assert format_times({"_unit": "hours", "value": value}) == (text, {})
