@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.6a1](https://github.com/LeMetadatarr/pytripsit/tree/0.0.6a1) (2026-12-23)
+
+[Full Changelog](https://github.com/LeMetadatarr/pytripsit/compare/0.0.5a1...0.0.6a1)
+
+**Merged pull requests:**
+
+- fix: keep the times that TripSit gives for each route [\#18](https://github.com/LeMetadatarr/pytripsit/pull/18) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.0.5a1](https://github.com/LeMetadatarr/pytripsit/tree/0.0.5a1) (2026-12-22)
 
 [Full Changelog](https://github.com/LeMetadatarr/pytripsit/compare/0.0.4a1...0.0.5a1)
