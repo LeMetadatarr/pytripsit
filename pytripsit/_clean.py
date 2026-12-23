@@ -7,11 +7,21 @@ import unicodedata
 from typing import Dict, List, Optional, Tuple
 
 
+# a vulgar fraction, and the number before it
+_FRACTION = re.compile(r"(\d?)([\u00bc-\u00be\u2150-\u215e])")
+# a raised or lowered number after a number, which keeps its characters
+_AFTER_DIGIT = re.compile(r"(?<=\d)([\u00b2\u00b3\u00b9\u2070\u2074-\u207b\u2080-\u208b]+)")
+
+
 def clean_str(text: Optional[str]) -> str:
     """Normalise unicode, collapse whitespace, strip."""
     if not text:
         return ""
-    text = unicodedata.normalize("NFKC", str(text))
+    # NFKC would turn "1½" into "11⁄2" and "10⁶" into "106"
+    text = _FRACTION.sub(lambda m: (m[1] and m[1] + " ") + unicodedata.normalize("NFKC", m[2]).replace("\u2044", "/"),
+                         str(text))
+    parts = _AFTER_DIGIT.split(text)
+    text = "".join(part if i % 2 else unicodedata.normalize("NFKC", part) for i, part in enumerate(parts))
     text = re.sub(r"\s+", " ", text)
     return text.strip()
 
@@ -57,8 +67,11 @@ _UNITS = {"second", "seconds", "minute", "minutes", "hour", "hours", "day", "day
 
 
 # "minutes" as a word, or as a suffix of a number ("30min", "2h")
-_HAS_UNIT = re.compile(r"(?<![a-z])(?:sec(?:ond)?|min(?:ute)?|hr|hour|day|week)s?(?![a-z])"
-                       r"|\d\s*[smhd](?![a-z])", re.IGNORECASE)
+_HAS_UNIT = re.compile(r"(?<![a-z])(?:sec(?:ond)?|min(?:ute)?|hr|hour|day|week|wk|month|mth|mo"
+                       r"|year|yr|ms|fortnight|night|half[- ]?li(?:fe|ves)|decade|semana)s?(?![a-z])"
+                       r"|\d\s*(?:[smhdy](?![a-z])|w(?![a-z/]))", re.IGNORECASE)
+# a number or range that a remark in brackets follows: "20-30 (IV: 10 seconds)"
+_BEFORE_REMARK = re.compile(r"(~?\d+(?:\.\d+)?(?:\s*[-–]\s*\d+(?:\.\d+)?)?\+?)(\s*\(.*\))")
 
 
 def raw_text(value: object) -> str:
@@ -85,6 +98,11 @@ def format_times(blob: object) -> Tuple[str, Dict[str, str]]:
 
     def timed(value: object) -> str:
         text = raw_text(value)
+        remark = _BEFORE_REMARK.fullmatch(text)
+        # a bracket that only names a unit, "45 (min)", gives the unit of the number
+        if unit and remark and (not _HAS_UNIT.search(remark[2])
+                                or any(c.isdigit() for c in remark[2])):
+            return f"{remark[1]} {unit}{remark[2]}"
         add = unit and any(c.isdigit() for c in text) and not _HAS_UNIT.search(text)
         return f"{text} {unit}" if add else text
 
