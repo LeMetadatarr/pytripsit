@@ -57,8 +57,10 @@ _UNITS = {"second", "seconds", "minute", "minutes", "hour", "hours", "day", "day
 
 
 # "minutes" as a word, or as a suffix of a number ("30min", "2h")
-_HAS_UNIT = re.compile(r"(?<![a-z])(?:sec(?:ond)?|min(?:ute)?|hr|hour|day|week)s?(?![a-z])"
-                       r"|\d\s*[smhd](?![a-z])", re.IGNORECASE)
+_HAS_UNIT = re.compile(r"(?<![a-z])(?:sec(?:ond)?|min(?:ute)?|hr|hour|day|week|wk|month|mth|mo"
+                       r"|year|yr)s?(?![a-z])|\d\s*[smhdwy](?![a-z])", re.IGNORECASE)
+# a number or range that a remark in brackets follows: "20-30 (IV: 10 seconds)"
+_BEFORE_REMARK = re.compile(r"(~?\d+(?:\.\d+)?(?:\s*[-–]\s*\d+(?:\.\d+)?)?\+?)(\s*\(.*\))")
 
 
 def raw_text(value: object) -> str:
@@ -85,6 +87,9 @@ def format_times(blob: object) -> Tuple[str, Dict[str, str]]:
 
     def timed(value: object) -> str:
         text = raw_text(value)
+        remark = _BEFORE_REMARK.fullmatch(text)
+        if unit and remark:
+            return f"{remark[1]} {unit}{remark[2]}"
         add = unit and any(c.isdigit() for c in text) and not _HAS_UNIT.search(text)
         return f"{text} {unit}" if add else text
 
