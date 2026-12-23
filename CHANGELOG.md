@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.7a1](https://github.com/LeMetadatarr/pytripsit/tree/0.0.7a1) (2026-12-23)
+
+[Full Changelog](https://github.com/LeMetadatarr/pytripsit/compare/0.0.6a2...0.0.7a1)
+
+**Merged pull requests:**
+
+- fix: give a time in weeks, months or years no second unit [\#22](https://github.com/LeMetadatarr/pytripsit/pull/22) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.0.6a2](https://github.com/LeMetadatarr/pytripsit/tree/0.0.6a2) (2026-12-23)
 
 [Full Changelog](https://github.com/LeMetadatarr/pytripsit/compare/0.0.6a1...0.0.6a2)
