@@ -47,9 +47,14 @@ class Drug:
     # {RoA: {tier: dose_string}}
     dose: Dict[str, Dict[str, str]] = field(default_factory=dict)
     dose_note: str = ""
+    # Text such as "1-2 hours"; with routes, "Oral: 4-8 hours; Rectal: 3-5 hours".
     duration: str = ""
     onset: str = ""
     after_effects: str = ""
+    # {RoA: time}, empty when the factsheet gives one time for all routes
+    duration_by_roa: Dict[str, str] = field(default_factory=dict)
+    onset_by_roa: Dict[str, str] = field(default_factory=dict)
+    after_effects_by_roa: Dict[str, str] = field(default_factory=dict)
     # Free-text factsheet fields (avoid, half-life, marquis, etc.).
     properties: Dict[str, str] = field(default_factory=dict)
     links: Dict[str, str] = field(default_factory=dict)
@@ -87,6 +92,9 @@ class Drug:
             "duration": self.duration,
             "onset": self.onset,
             "after_effects": self.after_effects,
+            "duration_by_roa": self.duration_by_roa,
+            "onset_by_roa": self.onset_by_roa,
+            "after_effects_by_roa": self.after_effects_by_roa,
             "properties": self.properties,
             "links": self.links,
             "sources": self.sources,
@@ -95,7 +103,7 @@ class Drug:
     @classmethod
     def from_api(cls, slug: str, data: dict) -> "Drug":
         """Build a :class:`Drug` from a raw TripSit factsheet dict."""
-        from pytripsit._clean import clean_str, dedupe, format_unit
+        from pytripsit._clean import clean_str, dedupe, format_times, raw_text
 
         data = data or {}
         props_raw = data.get("properties")
@@ -117,8 +125,12 @@ class Drug:
             for roa, tiers in dose_raw.items():
                 if isinstance(tiers, dict):
                     dose[clean_str(roa)] = {
-                        clean_str(t): clean_str(v) for t, v in tiers.items()
+                        clean_str(t): raw_text(v) for t, v in tiers.items()
                     }
+                elif raw_text(tiers):
+                    dose[clean_str(roa)] = {"raw": raw_text(tiers)}
+        elif raw_text(dose_raw):
+            properties["formatted_dose"] = raw_text(dose_raw)
 
         links = {}
         if isinstance(data.get("links"), dict):
@@ -130,6 +142,10 @@ class Drug:
                 if isinstance(vals, list):
                     sources[clean_str(key)] = [clean_str(v) for v in vals if v]
 
+        duration, duration_by_roa = format_times(data.get("formatted_duration"))
+        onset, onset_by_roa = format_times(data.get("formatted_onset"))
+        after, after_by_roa = format_times(data.get("formatted_aftereffects"))
+
         return cls(
             slug=clean_str(slug) or clean_str(data.get("name")),
             pretty_name=clean_str(data.get("pretty_name")),
@@ -138,9 +154,12 @@ class Drug:
             summary=summary,
             dose=dose,
             dose_note=clean_str(data.get("dose_note") or props_raw.get("dose_note")),
-            duration=format_unit(data.get("formatted_duration")),
-            onset=format_unit(data.get("formatted_onset")),
-            after_effects=format_unit(data.get("formatted_aftereffects")),
+            duration=duration,
+            onset=onset,
+            after_effects=after,
+            duration_by_roa=duration_by_roa,
+            onset_by_roa=onset_by_roa,
+            after_effects_by_roa=after_by_roa,
             properties=properties,
             links=links,
             sources=sources,

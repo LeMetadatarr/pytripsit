@@ -19,7 +19,8 @@ holding the corpus in memory.
 ### `drugs` row
 
 `slug`, `pretty_name`, `aliases`, `categories`, `summary`, `dose`, `dose_note`,
-`duration`, `onset`, `after_effects`, `properties`, `links`, `xref`, `url`.
+`duration`, `onset`, `after_effects`, `duration_by_roa`, `onset_by_roa`,
+`after_effects_by_roa`, `properties`, `links`, `xref`, `url`.
 
 ### `combos` row
 

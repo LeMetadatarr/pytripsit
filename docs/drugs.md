@@ -46,6 +46,9 @@ d.dose_note       # free-text dosing caveat
 d.duration        # "1-2 hours"
 d.onset           # "5-15 minutes"
 d.after_effects   # "1-12 hours"
+d.duration_by_roa # {"Oral": "4-8 hours", ...}, empty without times per route
+d.onset_by_roa    # as above, for the onset
+d.after_effects_by_roa
 d.properties      # free-text fields: avoid, half-life, marquis, ...
 d.links           # related links
 d.sources         # {label: [urls]}
