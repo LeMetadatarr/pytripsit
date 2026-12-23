@@ -58,7 +58,7 @@ A response with an error, with no factsheets or with a malformed factsheet raise
 | `properties` | The other text fields of the factsheet |
 | `links`, `sources` | Links and citations from TripSit |
 
-A time or an amount of a shape that the library does not know is kept as raw text, such as JSON. A unit without a number gives an empty value. A number without a unit stays without one: do not assume hours or minutes. An empty value means that the library read no value from the response. It does not mean that there is no risk or no dose. `name`, `roas` (the routes in `dose`), `all_names()` and `as_dict` are also there.
+A time or an amount of a shape that the library does not know is kept as raw text, such as JSON. A unit without a number gives an empty value. A number without a unit stays without one: do not assume hours or minutes. A time with a word that is not known has no unit. An empty value means that the library read no value from the response. It does not mean that there is no risk or no dose. `name`, `roas` (the routes in `dose`), `all_names()` and `as_dict` are also there.
 
 `Drug` does not hold the `combos`, effect lists or effect links that a factsheet response can have.
 

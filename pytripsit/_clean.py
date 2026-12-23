@@ -79,10 +79,17 @@ _WORD_AFTER_NUMBER = re.compile(r"\d\+?\s*([^\W\d_]+/?)")
 _LONE_WORD = re.compile(r"\(\s*([^\W\d_]+/?)\.?\s*\)")
 # a bracket, which can hold one more: "(with food (light))"
 _BRACKET = r"\((?:[^()]|\([^()]*\))*\)"
-# a number or range and the remarks in brackets after it: "3-4 (IV)"
-_SEGMENT = re.compile(r"(~?\d+(?:\.\d+)?(?:\s*[-–]\s*\d+(?:\.\d+)?)?\+?)"
-                      rf"((?:\s*{_BRACKET})*)")
-_SEGMENTS = re.compile(rf"(?:\s*(?:[,;/&]|and\b|or\b|to\b)?\s*{_SEGMENT.pattern})+")
+# one number, which can be "1,5", "1/2" or "1 1/2"
+_NUMBER = r"\d+(?:[.,]\d+|\s+\d+[/\u2044]\d+|[/\u2044]\d+)?"
+# numbers that one unit covers: "3-4", "1 to 2", "1, 2". A comma or a slash
+# inside a number joins no two numbers, so a long value is read one way only.
+_RANGE = (rf"~?{_NUMBER}(?:\s*(?:[-–;&]|,(?!\d)|/(?=\s)|to\b|or\b|and\b)\s*~?{_NUMBER})*"
+          r"\+?")
+# a range and the remarks in brackets after it: "3-4 (IV)"
+_SEGMENT = re.compile(rf"({_RANGE})((?:\s*{_BRACKET})*)")
+# ranges with brackets: the next one starts only after a bracket
+_SEGMENTS = re.compile(rf"(?:{_RANGE}(?:\s*{_BRACKET})+\s*(?:(?:[,;/&]|and\b|or\b|to\b)\s*)?)+"
+                       rf"(?:{_RANGE})?")
 
 
 def _unknown_word(words: List[str]) -> bool:
@@ -125,7 +132,7 @@ def format_times(blob: object) -> Tuple[str, Dict[str, str]]:
         text = raw_text(value)
         if not unit or not any(c.isdigit() for c in text):
             return text
-        if "(" in text and _SEGMENTS.fullmatch(text):
+        if _SEGMENTS.fullmatch(text):
             return _SEGMENT.sub(lambda segment: _add_unit(segment, unit), text)
         named = _HAS_UNIT.search(text) or _unknown_word(
             _WORD_AFTER_NUMBER.findall(text) + _LONE_WORD.findall(text))
