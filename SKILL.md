@@ -38,7 +38,8 @@ print(len(drugs), "substances in the TripSit database")
 ```
 
 Key `Drug` fields: `slug`, `pretty_name`, `aliases`, `categories`, `summary`,
-`dose` (`{RoA: {tier: dose_string}}`), `duration`, `onset`, `after_effects`,
+`dose` (`{RoA: {tier: dose_string}}`, or `{RoA: {"raw": text}}` for a route
+without tiers), `duration`, `onset`, `after_effects`,
 `duration_by_roa`, `onset_by_roa`, `after_effects_by_roa`,
 `dose_note`, `properties`, `links`.
 
@@ -144,9 +145,15 @@ Use `pytripsit.set_delay(seconds)` to tune the per-request delay if needed.
 ## Speaking the results (accessibility)
 
 - Read dose ranges as plain prose: "A common oral dose of MDMA is 75 to 125
-  milligrams. Onset is 20 to 70 minutes, and effects last 3 to 5 hours."
-- When a time differs between routes, say each time with its route. Do not give
-  the time of one route for another route.
+  milligrams. TripSit gives an onset of 20 to 70 minutes and a duration of 3 to
+  5 hours, and does not say for which route."
+- Say each amount with its route, and each time with its route when TripSit
+  names one. Never give the amount or the time of one route for another route.
+  If the route that the user asks about is not there, say that TripSit gives no
+  value for it.
+- Say the unit as TripSit writes it: `ug` is micrograms, `mg` is milligrams. If
+  a value has no unit, say so and do not add one. An empty field does not mean
+  that there is no dose or no risk.
 - State interaction severity directly: "MDMA and alcohol: Caution. [definition
   text]." For the labels `Dangerous` and `Serotonin Syndrome`, which have the same severity, say the label first.
 - Answer "is it safe to combine X and Y?" from `get_interaction`. Never answer

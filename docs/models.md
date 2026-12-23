@@ -29,7 +29,7 @@ mapping.
 | `duration` | `str` | e.g. `"9-14 hours"`. With times per route: `"Oral: 4-8 hours; Rectal: 3-5 hours"`. |
 | `onset` | `str` | e.g. `"20-60 minutes"`, or per route. |
 | `after_effects` | `str` | e.g. `"1-12 hours"`, or per route. |
-| `duration_by_roa` | `Dict[str, str]` | `{RoA: time}`; empty when TripSit gives one time. |
+| `duration_by_roa` | `Dict[str, str]` | `{RoA: time}`. Empty when TripSit names no route, gives no time, or sends a shape that the library does not know. Then read `duration`, and do not assume a route. |
 | `onset_by_roa` | `Dict[str, str]` | As above, for the onset. |
 | `after_effects_by_roa` | `Dict[str, str]` | As above, for the after-effects. |
 | `properties` | `Dict[str, str]` | Free-text factsheet fields (avoid, half-life, marquis, ...). |

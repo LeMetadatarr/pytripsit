@@ -37,7 +37,8 @@ holding the corpus in memory.
 A `combos` row with `found` false holds no known rating. That is not a statement
 that the pair is safe. A rating that the library does not know has its text in
 `unknown_rating`. A file from an earlier version of the library can mark a pair
-without a rating as found, so export it again.
+without a rating as found, so export it again. A `drugs` file from a version
+before 0.0.6a1 has no times per route, and can hold a unit without a number.
 
 ## Python API
 
