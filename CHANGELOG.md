@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.8a1](https://github.com/LeMetadatarr/pytripsit/tree/0.0.8a1) (2026-12-23)
+
+[Full Changelog](https://github.com/LeMetadatarr/pytripsit/compare/0.0.7a1...0.0.8a1)
+
+**Merged pull requests:**
+
+- fix: add no unit to a time that names one in an unknown word [\#24](https://github.com/LeMetadatarr/pytripsit/pull/24) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.0.7a1](https://github.com/LeMetadatarr/pytripsit/tree/0.0.7a1) (2026-12-23)
 
 [Full Changelog](https://github.com/LeMetadatarr/pytripsit/compare/0.0.6a2...0.0.7a1)
