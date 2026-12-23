@@ -51,13 +51,14 @@ A response with an error, with no factsheets or with a malformed factsheet raise
 | :--- | :--- |
 | `slug`, `pretty_name`, `aliases`, `categories` | Names and categories |
 | `summary` | `properties.summary` of TripSit |
-| `dose` | Route of administration, then tier, then the amount as TripSit writes it |
+| `dose` | Route of administration, then tier, then the amount as TripSit writes it. A route with no tiers has its amount under `raw`. A whole chart of another shape is in `properties["formatted_dose"]` |
 | `dose_note` | Note on the amounts |
-| `duration`, `onset`, `after_effects` | Text with the unit, such as `1-2 hours` |
+| `duration`, `onset`, `after_effects` | Text, such as `1-2 hours`. With times for each route, `Oral: 4-8 hours; Rectal: 3-5 hours` |
+| `duration_by_roa`, `onset_by_roa`, `after_effects_by_roa` | Route, then time. Empty when the factsheet gives no times for each route |
 | `properties` | The other text fields of the factsheet |
 | `links`, `sources` | Links and citations from TripSit |
 
-An empty value means that the response had no such field. It does not mean that there is no risk or no dose. `name`, `roas` (routes that have amounts), `all_names()` and `as_dict` are also there.
+A time or an amount of a shape that the library does not know is kept as raw text, such as JSON. A unit without a number gives an empty value. An empty value means that the library read no value from the response. It does not mean that there is no risk or no dose. `name`, `roas` (routes that have amounts), `all_names()` and `as_dict` are also there.
 
 `Drug` does not hold the `combos`, effect lists or effect links that a factsheet response can have.
 

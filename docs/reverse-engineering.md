@@ -89,6 +89,9 @@ mapping drug slugs (lower-case, hyphen-separated) to factsheet objects.
 | `combos` | object | Inline combo data keyed by partner slug (see note). |
 | `pweffects` | object | PsychonautWiki effect links (not always present). |
 
+The three time fields can hold a value for each route in place of `value`, such as
+`{"_unit": "hours", "Oral": "4-8", "Rectal": "3-5"}`.
+
 **`formatted_dose`** example (LSD):
 
 ```json

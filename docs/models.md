@@ -24,11 +24,14 @@ mapping.
 | `aliases` | `List[str]` | Alternate names. |
 | `categories` | `List[str]` | e.g. `psychedelic`, `dissociative`. |
 | `summary` | `str` | Short factsheet summary. |
-| `dose` | `Dict[str, Dict[str, str]]` | `{RoA: {tier: dose_string}}`. Tiers are `Light`/`Common`/`Strong`/`Heavy`/... |
+| `dose` | `Dict[str, Dict[str, str]]` | `{RoA: {tier: dose_string}}`. Tiers are `Light`/`Common`/`Strong`/`Heavy`/... A route with no tiers has `{"raw": text}`. |
 | `dose_note` | `str` | Free-text dosing caveat. |
-| `duration` | `str` | e.g. `"9-14 hours"`. |
-| `onset` | `str` | e.g. `"20-60 minutes"`. |
-| `after_effects` | `str` | e.g. `"1-12 hours"`. |
+| `duration` | `str` | e.g. `"9-14 hours"`. With times per route: `"Oral: 4-8 hours; Rectal: 3-5 hours"`. |
+| `onset` | `str` | e.g. `"20-60 minutes"`, or per route. |
+| `after_effects` | `str` | e.g. `"1-12 hours"`, or per route. |
+| `duration_by_roa` | `Dict[str, str]` | `{RoA: time}`; empty when TripSit gives one time. |
+| `onset_by_roa` | `Dict[str, str]` | As above, for the onset. |
+| `after_effects_by_roa` | `Dict[str, str]` | As above, for the after-effects. |
 | `properties` | `Dict[str, str]` | Free-text factsheet fields (avoid, half-life, marquis, ...). |
 | `links` | `Dict[str, str]` | Related links. |
 | `sources` | `Dict[str, List[str]]` | `{label: [urls]}`. |

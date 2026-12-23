@@ -39,6 +39,7 @@ print(len(drugs), "substances in the TripSit database")
 
 Key `Drug` fields: `slug`, `pretty_name`, `aliases`, `categories`, `summary`,
 `dose` (`{RoA: {tier: dose_string}}`), `duration`, `onset`, `after_effects`,
+`duration_by_roa`, `onset_by_roa`, `after_effects_by_roa`,
 `dose_note`, `properties`, `links`.
 
 ---
@@ -71,6 +72,8 @@ if drug:
     print(drug.pretty_name)          # "MDMA"
     print(drug.duration)             # e.g. "3-5 hours"
     print(drug.onset)                # e.g. "20-70 minutes"
+    print(drug.duration_by_roa)      # {route: time}, or {} without times per route
+    print(drug.onset_by_roa)         # the same; also after_effects_by_roa
     for roa, tiers in drug.dose.items():
         print(roa, tiers)            # {'Common': '75-125mg', ...}
 ```
@@ -142,6 +145,8 @@ Use `pytripsit.set_delay(seconds)` to tune the per-request delay if needed.
 
 - Read dose ranges as plain prose: "A common oral dose of MDMA is 75 to 125
   milligrams. Onset is 20 to 70 minutes, and effects last 3 to 5 hours."
+- When a time differs between routes, say each time with its route. Do not give
+  the time of one route for another route.
 - State interaction severity directly: "MDMA and alcohol: Caution. [definition
   text]." For the labels `Dangerous` and `Serotonin Syndrome`, which have the same severity, say the label first.
 - Answer "is it safe to combine X and Y?" from `get_interaction`. Never answer

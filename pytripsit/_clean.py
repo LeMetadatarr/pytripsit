@@ -1,9 +1,10 @@
 """Data cleaning utilities for TripSit JSON API responses."""
 from __future__ import annotations
 
+import json
 import re
 import unicodedata
-from typing import List, Optional
+from typing import Dict, List, Optional, Tuple
 
 
 def clean_str(text: Optional[str]) -> str:
@@ -52,12 +53,42 @@ def slugify(text: str) -> str:
     return re.sub(r"[\s]+", "", clean_str(text).lower())
 
 
-def format_unit(blob: Optional[dict]) -> str:
-    """Render a ``{'_unit': 'hours', 'value': '9-14'}`` blob as ``"9-14 hours"``."""
-    if not isinstance(blob, dict):
-        return ""
-    value = clean_str(blob.get("value"))
+_UNITS = {"second", "seconds", "minute", "minutes", "hour", "hours", "day", "days"}
+
+
+# "minutes" as a word, or as a suffix of a number ("30min", "2h")
+_HAS_UNIT = re.compile(r"(?<![a-z])(?:sec(?:ond)?|min(?:ute)?|hr|hour|day|week)s?(?![a-z])"
+                       r"|\d\s*[smhd](?![a-z])", re.IGNORECASE)
+
+
+def raw_text(value: object) -> str:
+    """A value as text: JSON for a list or a mapping, ``""`` for nothing."""
+    if isinstance(value, (dict, list)):
+        items = [v for k, v in value.items() if k != "_unit"] if isinstance(value, dict) else value
+        return json.dumps(value, ensure_ascii=False) if any(map(raw_text, items)) else ""
+    text = "" if value is None else clean_str(str(value))
+    return "" if text.casefold() in _UNITS else text
+
+
+def format_times(blob: object) -> Tuple[str, Dict[str, str]]:
+    """Read a TripSit time: ``{'_unit': 'hours', 'value': '9-14'}``, or a value
+    for each route, ``{'_unit': 'hours', 'Oral': '4-8', ...}``.
+
+    Returns the time as text, which names the routes, and the ``{route: time}``
+    mapping, empty when there are no routes. Another shape comes back as its
+    raw text. A unit never comes without a number, and a value that names its own
+    unit keeps its text.
+    """
+    if not isinstance(blob, dict) or any(isinstance(v, (dict, list)) for v in blob.values()):
+        return raw_text(blob), {}
     unit = clean_str(blob.get("_unit"))
-    if value and unit:
-        return f"{value} {unit}"
-    return value or unit
+
+    def timed(value: object) -> str:
+        text = raw_text(value)
+        add = unit and any(c.isdigit() for c in text) and not _HAS_UNIT.search(text)
+        return f"{text} {unit}" if add else text
+
+    routes = {clean_str(k): timed(v) for k, v in blob.items()
+              if k not in ("_unit", "value") and timed(v)}
+    parts = [timed(blob.get("value"))] + [f"{route}: {time}" for route, time in routes.items()]
+    return "; ".join(p for p in parts if p), routes
