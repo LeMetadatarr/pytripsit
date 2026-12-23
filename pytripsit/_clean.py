@@ -7,8 +7,8 @@ import unicodedata
 from typing import Dict, List, Optional, Tuple
 
 
-# the place between a number and a vulgar fraction
-_FRACTION = re.compile(r"(?<=\d)(?=[\u00bc-\u00be\u2150-\u215e])")
+# a vulgar fraction, and the number before it
+_FRACTION = re.compile(r"(\d?)([\u00bc-\u00be\u2150-\u215e])")
 # a raised or lowered number after a number, which keeps its characters
 _AFTER_DIGIT = re.compile(r"(?<=\d)([\u00b2\u00b3\u00b9\u2070\u2074-\u207b\u2080-\u208b]+)")
 
@@ -18,9 +18,10 @@ def clean_str(text: Optional[str]) -> str:
     if not text:
         return ""
     # NFKC would turn "1½" into "11⁄2" and "10⁶" into "106"
-    parts = _AFTER_DIGIT.split(_FRACTION.sub(" ", str(text)))
-    text = "".join(part if i % 2 else unicodedata.normalize("NFKC", part)
-                   for i, part in enumerate(parts)).replace("\u2044", "/")
+    text = _FRACTION.sub(lambda m: (m[1] and m[1] + " ") + unicodedata.normalize("NFKC", m[2]).replace("\u2044", "/"),
+                         str(text))
+    parts = _AFTER_DIGIT.split(text)
+    text = "".join(part if i % 2 else unicodedata.normalize("NFKC", part) for i, part in enumerate(parts))
     text = re.sub(r"\s+", " ", text)
     return text.strip()
 
