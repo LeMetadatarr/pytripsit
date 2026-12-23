@@ -1,4 +1,11 @@
 # Dataset
+<!-- agent-hint
+covers: how to write factsheets and pair ratings to JSONL and what each row holds
+source: pytripsit/dataset.py
+generated: no
+verify: python ../.github/scripts/check_examples.py
+see: index.md
+-->
 
 `pytripsit.dataset` builds HF-publishable datasets from the TripSit corpus. Rows
 are flat JSON dicts emitted lazily, so you can stream straight to disk without
@@ -27,9 +34,15 @@ holding the corpus in memory.
 `category_a`, `category_b`, `drug_a`, `drug_b`, `status`, `definition`, `note`,
 `color`, `found`, `unknown_rating`, `conflict`.
 
+A `combos` row with `found` false holds no known rating. That is not a statement
+that the pair is safe. A rating that the library does not know has its text in
+`unknown_rating`. A file from an earlier version of the library can mark a pair
+without a rating as found, so export it again. A `drugs` file from a version
+before 0.0.6a1 has no times per route, and can hold a unit without a number.
+
 ## Python API
 
-```python
+```py
 from pytripsit import dataset
 
 # Lazily yield rows (handy with a limit for validation).
@@ -71,5 +84,6 @@ pytripsit-dataset all --out tripsit_dataset
 
 The `combos` config issues O(n²/2) live requests. Pass a generous `--delay`.
 
+
 ---
-[← IDs & cross-reference](ids.md) · [Home](README.md) · [API reference →](reverse-engineering.md)
+[← Prev](models.md) · [Home](index.md) · [Next →](reverse-engineering.md)

@@ -1,69 +1,65 @@
 # pytripsit
+<!-- agent-hint
+covers: what pytripsit is, how to install it and one first request
+source: pytripsit/api.py, pytripsit/dataset.py, pytripsit/transport.py, pyproject.toml
+generated: no
+verify: python ../.github/scripts/check_examples.py
+see: docs/index.md
+-->
 
-Typed Python client for the [TripSit](https://tripsit.me) open drug/interaction
-JSON API, plus an HF dataset builder.
+pytripsit is a Python client for the JSON API of [TripSit](https://tripsit.me) at `tripbot.tripsit.me`. It reads the drug factsheets and the rating of a pair of drugs, and it writes them to JSONL files. The API needs no key.
 
-TripSit publishes drug and substance factsheets and a drug-combination chart
-through a key-less JSON API. `pytripsit` wraps the `getAllDrugs` and
-`getInteraction` endpoints into dataclasses, derives the category combo matrix,
-and exports HF-ready datasets — a substance-name lexicon and entity dataset
-useful for ASR and NER training.
+pytripsit returns what TripSit sends. It does not check the data, and it gives no medical advice. It has no call to search by effect.
+
+You are responsible for the [terms of TripSit](https://tripsit.me/terms).
 
 ## Install
 
+You need Python 3.11 or later. Install from a clone, because `pytripsit` is not on PyPI.
+
 ```bash
-pip install -e .
-pip install -e ".[stealth]"   # adds the curl-cffi impersonation backend
-pip install -e ".[test]"      # adds pytest
+git clone https://github.com/LeMetadatarr/pytripsit
+cd pytripsit
+uv venv
+source .venv/bin/activate
+uv pip install --prerelease=allow .
 ```
 
-Pure Python, requires Python >= 3.8. Hard runtime deps: `requests`,
-`unblock_requests`. `curl-cffi` is an optional stealth fallback.
+## Quickstart
 
-## Usage
+The output comes from [synthetic responses](docs/fixtures/README.md). The substance is invented.
 
 ```python
 import pytripsit
 
-drugs = pytripsit.get_all_drugs()              # every factsheet (cached)
-lsd = pytripsit.get_drug("acid")               # by slug / name / alias -> Drug | None
-inter = pytripsit.get_interaction("lsd", "mdma")
-print(inter)                                   # "lsd + mdma: Low Risk & Synergy"
-
-matrix = pytripsit.category_matrix()           # category x category combo chart
+drug = pytripsit.get_drug("sample dust")
+print(drug.name, drug.categories, drug.duration)
+print(pytripsit.get_interaction("exampline", "2x-test"))
 ```
 
-See [`docs/`](docs/README.md) for the full guide, and [`examples/`](examples) for
-runnable scripts. The reverse-engineered API reference (routes, parameters, and
-response fields) lives in [`docs/reverse-engineering.md`](docs/reverse-engineering.md).
-
-## Dataset
-
-```bash
-pytripsit-dataset drugs  --out drugs.jsonl
-pytripsit-dataset combos --out combos.jsonl --delay 3
-pytripsit-dataset all    --out tripsit_dataset
+```text
+Exampline ['stimulant'] 1-2 hours
+exampline + 2x-test: Caution
 ```
 
-There are two configs: `drugs` (one row per factsheet) and `combos` (the category
-combo matrix). See [`docs/dataset.md`](docs/dataset.md) and [`PROVENANCE.md`](PROVENANCE.md).
+A missing rating never means "safe". `found` is `False` when TripSit has no entry for the pair, and when it sends a rating that the library does not know. See [Pair ratings](docs/interactions.md).
 
-## Rate limiting
+## Related
 
-TripSit rate-limits aggressively (`429 Too many requests`). The transport
-throttles to a default 2-second gap. Raise it for bulk combo crawls:
+[pyerowid](https://github.com/LeMetadatarr/pyerowid) and [pypsychonaut](https://github.com/LeMetadatarr/pypsychonaut) are clients for Erowid and PsychonautWiki. The [normalised name](docs/drugs.md#identifiers) is the join key.
 
-```python
-pytripsit.set_delay(3.0)
-```
+## Documentation
 
-## Related projects
-
-- [pyerowid](https://github.com/LeMetadatarr/pyerowid) — Erowid substance data client.
-- [pypsychonaut](https://github.com/LeMetadatarr/pypsychonaut) — PsychonautWiki substance data client.
+| Page | What you get there |
+| :--- | :--- |
+| [Documentation index](docs/index.md) | The reading order |
+| [Factsheets](docs/drugs.md) | Look up a drug, its fields and identifiers |
+| [Pair ratings](docs/interactions.md) | A pair of drugs, the category matrix and their limits |
+| [Models](docs/models.md) | The fields of `Drug` and `Interaction` |
+| [Datasets](docs/dataset.md) | The JSONL export and its fields |
+| [API reference](docs/reverse-engineering.md) | The routes of the TripSit API |
+| [Connection and errors](docs/connection.md) | Delay, session, proxy, timeout, errors |
 
 ## License
 
-Apache-2.0. The TripSit data itself is © TripSit and redistributed here as a
-structured substance-name lexicon and entity dataset. See
-[`PROVENANCE.md`](PROVENANCE.md).
+The code is Apache-2.0. The licence does not cover TripSit data.

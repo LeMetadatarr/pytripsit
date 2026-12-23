@@ -1,4 +1,11 @@
 # Models
+<!-- agent-hint
+covers: the fields of Drug and Interaction
+source: pytripsit/models.py
+generated: no
+verify: python ../.github/scripts/check_examples.py
+see: index.md
+-->
 
 Two typed dataclasses, both importable from the package root. Each has an
 `as_dict` property for JSON output and a `from_api(...)` classmethod that builds
@@ -17,12 +24,12 @@ mapping.
 | `aliases` | `List[str]` | Alternate names. |
 | `categories` | `List[str]` | e.g. `psychedelic`, `dissociative`. |
 | `summary` | `str` | Short factsheet summary. |
-| `dose` | `Dict[str, Dict[str, str]]` | `{RoA: {tier: dose_string}}`. Tiers are `Light`/`Common`/`Strong`/`Heavy`/... |
+| `dose` | `Dict[str, Dict[str, str]]` | `{RoA: {tier: dose_string}}`. Tiers are `Light`/`Common`/`Strong`/`Heavy`/... A route with no tiers has `{"raw": text}`. |
 | `dose_note` | `str` | Free-text dosing caveat. |
 | `duration` | `str` | e.g. `"9-14 hours"`. With times per route: `"Oral: 4-8 hours; Rectal: 3-5 hours"`. |
 | `onset` | `str` | e.g. `"20-60 minutes"`, or per route. |
 | `after_effects` | `str` | e.g. `"1-12 hours"`, or per route. |
-| `duration_by_roa` | `Dict[str, str]` | `{RoA: time}`; empty when TripSit gives one time. |
+| `duration_by_roa` | `Dict[str, str]` | `{RoA: time}`. Empty when TripSit names no route, gives no time, or sends a shape that the library does not know. Then read `duration`, and do not assume a route. |
 | `onset_by_roa` | `Dict[str, str]` | As above, for the onset. |
 | `after_effects_by_roa` | `Dict[str, str]` | As above, for the after-effects. |
 | `properties` | `Dict[str, str]` | Free-text factsheet fields (avoid, half-life, marquis, ...). |
@@ -38,7 +45,7 @@ Helpers:
 - `Drug.from_api(slug, data)`: build from a raw factsheet dict.
 - `str(drug)` → `pretty_name or slug`.
 
-```python
+```py
 d = pytripsit.get_drug("lsd")
 d.name              # "LSD"
 d.roas              # ["Oral", ...]
@@ -74,11 +81,12 @@ Helpers:
   `unknown rating '<text>'` or `no rating`, with the conflicting ratings.
 - `str(inter)` → `"<a> + <b>: <rating>"`.
 
-```python
+```py
 i = pytripsit.get_interaction("lsd", "mdma")
 i.as_dict["status"]   # "Low Risk & Synergy"
 str(i)                # "lsd + mdma: Low Risk & Synergy"
 ```
 
+
 ---
-[← Interactions & combos](interactions.md) · [Home](README.md) · [IDs & cross-reference →](ids.md)
+[← Prev](interactions.md) · [Home](index.md) · [Next →](dataset.md)

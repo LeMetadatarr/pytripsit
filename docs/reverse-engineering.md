@@ -1,4 +1,11 @@
 # TripSit TripBot API: Reverse-Engineered Reference
+<!-- agent-hint
+covers: the routes and fields of the TripSit API
+source: pytripsit/transport.py, pytripsit/models.py
+generated: no
+verify: python ../.github/scripts/check_examples.py
+see: index.md
+-->
 
 TripSit's TripBot JSON API (`https://tripbot.tripsit.me/api/tripsit/`) is
 publicly accessible and key-less, but has no official specification. This
@@ -81,6 +88,9 @@ mapping drug slugs (lower-case, hyphen-separated) to factsheet objects.
 | `sources` | object | `{"_general": ["citation …"]}`. |
 | `combos` | object | Inline combo data keyed by partner slug (see note). |
 | `pweffects` | object | PsychonautWiki effect links (not always present). |
+
+The three time fields can hold a value for each route in place of `value`, such as
+`{"_unit": "hours", "Oral": "4-8", "Rectal": "3-5"}`.
 
 **`formatted_dose`** example (LSD):
 
@@ -179,6 +189,8 @@ which this client keeps in `unknown_rating`.
 | `Dangerous` | Red |
 | `Serotonin Syndrome` | Red |
 
+The client also knows the label `Low Risk & Decrease`.
+
 ---
 
 ## Rate limiting
@@ -207,5 +219,6 @@ Routes and field shapes derived from:
 
 No official API specification exists as of the time of writing.
 
+
 ---
-[← Dataset](dataset.md) · [Home](README.md)
+[← Prev](dataset.md) · [Home](index.md) · [Next →](connection.md)

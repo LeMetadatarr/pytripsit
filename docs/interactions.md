@@ -1,4 +1,11 @@
 # Interactions & combos
+<!-- agent-hint
+covers: the rating of a pair of drugs, the category matrix and the limits
+source: pytripsit/api.py, pytripsit/models.py
+generated: no
+verify: python ../.github/scripts/check_examples.py
+see: index.md
+-->
 
 TripSit's interaction endpoint resolves *drug pairs* (by slug/name/alias) and
 returns a risk label. The famous TripSit combo chart, however, is
@@ -7,7 +14,7 @@ category matrix built from one exemplar drug per category.
 
 ## A single drug pair
 
-```python
+```py
 import pytripsit
 
 inter = pytripsit.get_interaction("lsd", "mdma")
@@ -31,9 +38,11 @@ A result has one of three cases. No case states that a pair is without risk.
   `"unknown rating"` and `unknown_rating` holds TripSit's text. Show that text,
   and say that it is not classified.
 - No entry: `found` is `False` and `status` is `""`. TripSit gives no rating
-  for the pair.
+  for the pair, or it does not know one of the names. The answer does not say
+  which.
 
-A response that reports an error or has another shape raises `TripSitError`.
+A response with an error in its `err` field, with an `error` item or with another
+shape raises `TripSitError`. A data item with `"err": true` is read as no entry.
 
 ## The category combo matrix
 
@@ -42,7 +51,7 @@ only resolves drug pairs, it picks one representative drug per category (see
 `CATEGORY_EXEMPLARS`), queries every unordered category pair once, and relabels
 each result with the category names.
 
-```python
+```py
 matrix = pytripsit.category_matrix()
 for inter in matrix:
     print(f"{inter.category_a:>16} x {inter.category_b:<16} -> {inter.rating}")
@@ -55,11 +64,11 @@ On each returned `Interaction`:
 
 ### Options
 
-```python
+```py
 # Skip the diagonal (category against itself).
 pairs = pytripsit.category_matrix(include_self=False)
 
-# Override the exemplar drug for one or more categories.
+# Replace the whole table of exemplar drugs.
 custom = pytripsit.category_matrix(
     exemplars={"psychedelic": "psilocin", "stimulant": "amphetamine"},
 )
@@ -67,7 +76,7 @@ custom = pytripsit.category_matrix(
 
 The default exemplars:
 
-```python
+```py
 pytripsit.CATEGORY_EXEMPLARS
 # {"psychedelic": "lsd", "stimulant": "mdma", "depressant": "alcohol", ...}
 ```
@@ -77,17 +86,18 @@ pytripsit.CATEGORY_EXEMPLARS
 `category_matrix` issues O(n²/2) live requests — one per unordered category pair.
 TripSit rate-limits hard, so keep the transport delay generous before a full run:
 
-```python
+```py
 pytripsit.set_delay(3.0)
 matrix = pytripsit.category_matrix()
 ```
 
 Build a lookup table keyed by the category pair:
 
-```python
-table = {(i.category_a, i.category_b): i.status for i in matrix}
+```py
+table = {(i.category_a, i.category_b): i.rating for i in matrix}
 print(table[("psychedelic", "stimulant")])
 ```
 
+
 ---
-[← Drugs](drugs.md) · [Home](README.md) · [Models →](models.md)
+[← Prev](drugs.md) · [Home](index.md) · [Next →](models.md)
