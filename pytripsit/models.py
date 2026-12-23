@@ -5,6 +5,31 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Optional
 
 
+#: The known rating labels and their severity. No other text is a rating.
+RATINGS = {
+    "Low Risk & Synergy": 1,
+    "Low Risk & No Synergy": 1,
+    "Low Risk & Decrease": 1,
+    "Caution": 2,
+    "Unsafe": 3,
+    "Dangerous": 4,
+    "Serotonin Syndrome": 4,
+}
+_SEVERITY = {label.casefold(): level for label, level in RATINGS.items()}
+_WORST = max(RATINGS.values())
+
+#: ``status`` when TripSit sends a rating text that is not in :data:`RATINGS`.
+UNKNOWN = "unknown rating"
+
+
+class TripSitError(RuntimeError):
+    """TripSit answered, but the answer holds no usable data."""
+
+
+def _list(value: object) -> list:
+    return value if isinstance(value, list) else []
+
+
 @dataclass
 class Drug:
     """A TripSit drug factsheet.
@@ -22,9 +47,14 @@ class Drug:
     # {RoA: {tier: dose_string}}
     dose: Dict[str, Dict[str, str]] = field(default_factory=dict)
     dose_note: str = ""
+    # Text such as "1-2 hours"; with routes, "Oral: 4-8 hours; Rectal: 3-5 hours".
     duration: str = ""
     onset: str = ""
     after_effects: str = ""
+    # {RoA: time}, empty when the factsheet gives one time for all routes
+    duration_by_roa: Dict[str, str] = field(default_factory=dict)
+    onset_by_roa: Dict[str, str] = field(default_factory=dict)
+    after_effects_by_roa: Dict[str, str] = field(default_factory=dict)
     # Free-text factsheet fields (avoid, half-life, marquis, etc.).
     properties: Dict[str, str] = field(default_factory=dict)
     links: Dict[str, str] = field(default_factory=dict)
@@ -62,6 +92,9 @@ class Drug:
             "duration": self.duration,
             "onset": self.onset,
             "after_effects": self.after_effects,
+            "duration_by_roa": self.duration_by_roa,
+            "onset_by_roa": self.onset_by_roa,
+            "after_effects_by_roa": self.after_effects_by_roa,
             "properties": self.properties,
             "links": self.links,
             "sources": self.sources,
@@ -70,10 +103,12 @@ class Drug:
     @classmethod
     def from_api(cls, slug: str, data: dict) -> "Drug":
         """Build a :class:`Drug` from a raw TripSit factsheet dict."""
-        from pytripsit._clean import clean_str, dedupe, format_unit
+        from pytripsit._clean import clean_str, dedupe, format_times, raw_text
 
         data = data or {}
-        props_raw = data.get("properties") or {}
+        props_raw = data.get("properties")
+        if not isinstance(props_raw, dict):
+            props_raw = {}
         properties = {
             clean_str(k): clean_str(v)
             for k, v in props_raw.items()
@@ -90,8 +125,12 @@ class Drug:
             for roa, tiers in dose_raw.items():
                 if isinstance(tiers, dict):
                     dose[clean_str(roa)] = {
-                        clean_str(t): clean_str(v) for t, v in tiers.items()
+                        clean_str(t): raw_text(v) for t, v in tiers.items()
                     }
+                elif raw_text(tiers):
+                    dose[clean_str(roa)] = {"raw": raw_text(tiers)}
+        elif raw_text(dose_raw):
+            properties["formatted_dose"] = raw_text(dose_raw)
 
         links = {}
         if isinstance(data.get("links"), dict):
@@ -103,17 +142,24 @@ class Drug:
                 if isinstance(vals, list):
                     sources[clean_str(key)] = [clean_str(v) for v in vals if v]
 
+        duration, duration_by_roa = format_times(data.get("formatted_duration"))
+        onset, onset_by_roa = format_times(data.get("formatted_onset"))
+        after, after_by_roa = format_times(data.get("formatted_aftereffects"))
+
         return cls(
             slug=clean_str(slug) or clean_str(data.get("name")),
             pretty_name=clean_str(data.get("pretty_name")),
-            aliases=dedupe(data.get("aliases")),
-            categories=dedupe(data.get("categories")),
+            aliases=dedupe(_list(data.get("aliases"))),
+            categories=dedupe(_list(data.get("categories"))),
             summary=summary,
             dose=dose,
             dose_note=clean_str(data.get("dose_note") or props_raw.get("dose_note")),
-            duration=format_unit(data.get("formatted_duration")),
-            onset=format_unit(data.get("formatted_onset")),
-            after_effects=format_unit(data.get("formatted_aftereffects")),
+            duration=duration,
+            onset=onset,
+            after_effects=after,
+            duration_by_roa=duration_by_roa,
+            onset_by_roa=onset_by_roa,
+            after_effects_by_roa=after_by_roa,
             properties=properties,
             links=links,
             sources=sources,
@@ -128,7 +174,13 @@ class Interaction:
     keys back as ``interactionCategoryA``/``B`` (they are the drugs, not broad
     categories — see :func:`pytripsit.api.category_matrix` for the category
     chart). ``status`` is TripSit's risk label (``Low Risk & Synergy``,
-    ``Caution``, ``Unsafe``, ``Dangerous``, ...).
+    ``Caution``, ``Unsafe``, ``Dangerous``, ...), one of :data:`RATINGS`.
+
+    ``found`` is ``True`` only with such a label. For any other text, ``status``
+    is ``"unknown rating"`` and ``unknown_rating`` holds the text. If the answer
+    holds different ratings, ``conflict`` lists them all and ``status`` is the
+    most severe; an unknown text wins over all but the most severe labels.
+    ``found=False`` means that no rating is known, not that the pair is safe.
     """
 
     drug_a: str
@@ -143,9 +195,30 @@ class Interaction:
     thumbnail: str = ""
     source: str = ""
     found: bool = True
+    unknown_rating: str = ""
+    conflict: List[str] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        if self.status and self.status != UNKNOWN \
+                and self.status.casefold() not in _SEVERITY:
+            self.unknown_rating, self.status = self.status, UNKNOWN
+        self.found = self.found and self.status.casefold() in _SEVERITY
+
+    @property
+    def rating(self) -> str:
+        """The rating for display: the label, or why there is none."""
+        if self.found:
+            text = self.status
+        elif self.unknown_rating:
+            text = f"{UNKNOWN} {self.unknown_rating!r}"
+        else:
+            text = "no rating"
+        if self.conflict:
+            text += f" (conflicting ratings: {', '.join(self.conflict)})"
+        return text
 
     def __str__(self) -> str:
-        return f"{self.drug_a} + {self.drug_b}: {self.status or 'unknown'}"
+        return f"{self.drug_a} + {self.drug_b}: {self.rating}"
 
     @property
     def as_dict(self) -> dict:
@@ -162,14 +235,17 @@ class Interaction:
             "thumbnail": self.thumbnail,
             "source": self.source,
             "found": self.found,
+            "unknown_rating": self.unknown_rating,
+            "conflict": self.conflict,
         }
 
     @classmethod
     def from_api(cls, drug_a: str, drug_b: str, data: dict) -> "Interaction":
         """Build an :class:`Interaction` from a ``getInteraction`` data object.
 
-        Pass the inner ``data[0]`` object. A not-found pair yields
-        ``found=False`` with empty fields.
+        Pass the inner ``data[0]`` object. An error object yields
+        ``found=False`` with empty fields. An object without a known rating
+        yields ``found=False`` with ``status=""`` and keeps its other fields.
         """
         from pytripsit._clean import clean_str
 
@@ -177,10 +253,24 @@ class Interaction:
         if data.get("err"):
             return cls(drug_a=clean_str(drug_a), drug_b=clean_str(drug_b),
                        status="", found=False)
+        texts: Dict[str, str] = {}
+        for key in ("status", "result"):
+            text = clean_str(str(data[key])) if data.get(key) is not None else ""
+            if text:
+                texts.setdefault(text.casefold(), text)
+        worst = max((k for k in texts if k in _SEVERITY),
+                    key=_SEVERITY.__getitem__, default=None)
+        unknown = [t for k, t in texts.items() if k not in _SEVERITY]
+        if worst and (not unknown or _SEVERITY[worst] == _WORST):
+            status = texts[worst]
+        else:
+            status = UNKNOWN if unknown else ""
         return cls(
             drug_a=clean_str(drug_a),
             drug_b=clean_str(drug_b),
-            status=clean_str(data.get("status") or data.get("result")),
+            status=status,
+            unknown_rating=" / ".join(unknown),
+            conflict=list(texts.values()) if len(texts) > 1 else [],
             category_a=clean_str(data.get("interactionCategoryA")),
             category_b=clean_str(data.get("interactionCategoryB")),
             definition=clean_str(data.get("definition")),
@@ -189,5 +279,4 @@ class Interaction:
             emoji=clean_str(data.get("emoji")),
             thumbnail=clean_str(data.get("thumbnail")),
             source=clean_str(data.get("source")),
-            found=True,
         )

@@ -6,7 +6,7 @@ import pytest
 
 import pytripsit
 from pytripsit import api, dataset, ids
-from pytripsit._clean import dedupe, format_unit, slugify
+from pytripsit._clean import dedupe, format_times, slugify
 from pytripsit.models import Drug, Interaction
 
 
@@ -21,9 +21,9 @@ class TestClean:
     def test_dedupe_case_insensitive(self):
         assert dedupe(["Acid", "acid", "", "LSD"]) == ["Acid", "LSD"]
 
-    def test_format_unit(self):
-        assert format_unit({"_unit": "hours", "value": "9-14"}) == "9-14 hours"
-        assert format_unit(None) == ""
+    def test_format_times(self):
+        assert format_times({"_unit": "hours", "value": "9-14"}) == ("9-14 hours", {})
+        assert format_times(None) == ("", {})
 
 
 # ---------------------------------------------------------------------------

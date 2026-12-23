@@ -1,0 +1,153 @@
+[
+ {
+  "url": "https://tripbot.tripsit.me/api/tripsit/getAllDrugs",
+  "status": 200,
+  "body": {
+   "err": null,
+   "data": [
+    {
+     "exampline": {
+      "name": "exampline",
+      "pretty_name": "Exampline",
+      "aliases": [
+       "ex-1",
+       "sample dust"
+      ],
+      "categories": [
+       "stimulant"
+      ],
+      "properties": {
+       "summary": "An invented substance for the docs examples."
+      },
+      "formatted_dose": {
+       "Oral": {
+        "Light": "1 unit"
+       }
+      },
+      "formatted_duration": {
+       "_unit": "hours",
+       "value": "1-2"
+      },
+      "formatted_onset": {
+       "_unit": "minutes",
+       "value": "10-20"
+      }
+     },
+     "2x-test": {
+      "name": "2x-test",
+      "pretty_name": "2X-Test",
+      "aliases": [],
+      "categories": [
+       "psychedelic"
+      ],
+      "properties": {
+       "summary": "An invented substance for the docs examples."
+      },
+      "formatted_dose": {
+       "Oral": {
+        "Light": "1 unit"
+       }
+      },
+      "formatted_duration": {
+       "_unit": "hours",
+       "value": "1-2"
+      },
+      "formatted_onset": {
+       "_unit": "minutes",
+       "value": "10-20"
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "url": "https://tripbot.tripsit.me/api/tripsit/getInteraction/exampline/2x-test",
+  "status": 200,
+  "body": {
+   "err": null,
+   "data": [
+    {
+     "result": "Caution",
+     "interactionCategoryA": "exampline",
+     "interactionCategoryB": "2x-test",
+     "definition": "Invented definition.",
+     "note": "Invented note."
+    }
+   ]
+  }
+ },
+ {
+  "url": "https://tripbot.tripsit.me/api/tripsit/getInteraction/exampline/exampline",
+  "status": 200,
+  "body": {
+   "err": null,
+   "data": [
+    {
+     "result": "Low Risk & Synergy",
+     "interactionCategoryA": "exampline",
+     "interactionCategoryB": "exampline",
+     "definition": "Invented definition."
+    }
+   ]
+  }
+ },
+ {
+  "url": "https://tripbot.tripsit.me/api/tripsit/getInteraction/2x-test/2x-test",
+  "status": 200,
+  "body": {
+   "err": null,
+   "data": [
+    {
+     "result": "Low Risk & Synergy",
+     "interactionCategoryA": "2x-test",
+     "interactionCategoryB": "2x-test",
+     "definition": "Invented definition."
+    }
+   ]
+  }
+ },
+ {
+  "url": "https://tripbot.tripsit.me/api/tripsit/getInteraction/2x-test/exampline",
+  "status": 200,
+  "body": {
+   "err": null,
+   "data": [
+    {
+     "result": "Caution",
+     "interactionCategoryA": "2x-test",
+     "interactionCategoryB": "exampline",
+     "definition": "Invented definition.",
+     "note": "Invented note."
+    }
+   ]
+  }
+ },
+ {
+  "url": "https://tripbot.tripsit.me/api/tripsit/getInteraction/exampline/nothing",
+  "status": 200,
+  "body": {
+   "err": null,
+   "data": [
+    {
+     "err": true
+    }
+   ]
+  }
+ },
+ {
+  "url": "https://tripbot.tripsit.me/api/tripsit/getInteraction/exampline/empty",
+  "status": 200,
+  "body": {
+   "err": null,
+   "data": []
+  }
+ },
+ {
+  "url": "https://tripbot.tripsit.me/api/tripsit/getInteraction/exampline/limited",
+  "status": 429,
+  "body": {
+   "err": "Too many requests"
+  }
+ }
+]
