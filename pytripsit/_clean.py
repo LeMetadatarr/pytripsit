@@ -70,8 +70,40 @@ _UNITS = {"second", "seconds", "minute", "minutes", "hour", "hours", "day", "day
 _HAS_UNIT = re.compile(r"(?<![a-z])(?:sec(?:ond)?|min(?:ute)?|hr|hour|day|week|wk|month|mth|mo"
                        r"|year|yr|ms|fortnight|night|half[- ]?li(?:fe|ves)|decade|semana)s?(?![a-z])"
                        r"|\d\s*(?:[smhdy](?![a-z])|w(?![a-z/]))", re.IGNORECASE)
-# a number or range that a remark in brackets follows: "20-30 (IV: 10 seconds)"
-_BEFORE_REMARK = re.compile(r"(~?\d+(?:\.\d+)?(?:\s*[-–]\s*\d+(?:\.\d+)?)?\+?)(\s*\(.*\))")
+# the words that stand by a number or in a bracket and are no unit
+_REMARKS = frozenset(
+    "oral orally iv im insufflated intranasal intravenous intramuscular sublingual buccal "
+    "rectal rectally smoked vaporised vaporized vapourised inhaled plugged subcutaneous "
+    "transdermal to or and with w/ total plus approx".split())
+_WORD_AFTER_NUMBER = re.compile(r"\d\+?\s*([^\W\d_]+/?)")
+_LONE_WORD = re.compile(r"\(\s*([^\W\d_]+/?)\.?\s*\)")
+# a bracket, which can hold one more: "(with food (light))"
+_BRACKET = r"\((?:[^()]|\([^()]*\))*\)"
+# one number, which can be "1,5", "1/2" or "1 1/2"
+_NUMBER = r"\d+(?:[.,]\d+|\s+\d+[/\u2044]\d+|[/\u2044]\d+)?"
+# numbers that one unit covers: "3-4", "1 to 2", "1, 2". A comma or a slash
+# inside a number joins no two numbers, so a long value is read one way only.
+_RANGE = (rf"~?{_NUMBER}(?:\s*(?:[-–;&]|,(?!\d)|/(?=\s)|to\b|or\b|and\b)\s*~?{_NUMBER})*"
+          r"\+?")
+# a range and the remarks in brackets after it: "3-4 (IV)"
+_SEGMENT = re.compile(rf"({_RANGE})((?:\s*{_BRACKET})*)")
+# ranges with brackets: the next one starts only after a bracket
+_SEGMENTS = re.compile(rf"(?:{_RANGE}(?:\s*{_BRACKET})+\s*(?:(?:[,;/&]|and\b|or\b|to\b)\s*)?)+"
+                       rf"(?:{_RANGE})?")
+
+
+def _unknown_word(words: List[str]) -> bool:
+    return any(word.casefold() not in _REMARKS for word in words)
+
+
+def _add_unit(segment: re.Match, unit: str) -> str:
+    number, remarks = segment[1], segment[2]
+    # a bracket with a number of its own, "(IV: 10 seconds)", says nothing of this one
+    named = any(_HAS_UNIT.search(r) and not any(c.isdigit() for c in r)
+                for r in re.findall(_BRACKET, remarks))
+    if named or _unknown_word(_LONE_WORD.findall(remarks)):
+        return segment[0]
+    return f"{number} {unit}{remarks}"
 
 
 def raw_text(value: object) -> str:
@@ -98,13 +130,13 @@ def format_times(blob: object) -> Tuple[str, Dict[str, str]]:
 
     def timed(value: object) -> str:
         text = raw_text(value)
-        remark = _BEFORE_REMARK.fullmatch(text)
-        # a bracket that only names a unit, "45 (min)", gives the unit of the number
-        if unit and remark and (not _HAS_UNIT.search(remark[2])
-                                or any(c.isdigit() for c in remark[2])):
-            return f"{remark[1]} {unit}{remark[2]}"
-        add = unit and any(c.isdigit() for c in text) and not _HAS_UNIT.search(text)
-        return f"{text} {unit}" if add else text
+        if not unit or not any(c.isdigit() for c in text):
+            return text
+        if _SEGMENTS.fullmatch(text):
+            return _SEGMENT.sub(lambda segment: _add_unit(segment, unit), text)
+        named = _HAS_UNIT.search(text) or _unknown_word(
+            _WORD_AFTER_NUMBER.findall(text) + _LONE_WORD.findall(text))
+        return text if named else f"{text} {unit}"
 
     routes = {clean_str(k): timed(v) for k, v in blob.items()
               if k not in ("_unit", "value") and timed(v)}
